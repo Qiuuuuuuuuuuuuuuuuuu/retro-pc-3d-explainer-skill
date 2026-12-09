@@ -1,0 +1,10 @@
+# Append to ~/.codex/config.toml and restart Codex to enable Blender MCP
+# On Windows, if uvx is not in system PATH, replace "uvx" with 'C:\Users\<YOUR_USER>\.local\bin\uvx.exe'
+[mcp_servers.blender]
+command = "uvx"
+args = ["mcp-for-blender"]
+startup_timeout_sec = 60
+
+[mcp_servers.blender.env]
+BLENDER_HOST = "localhost"
+BLENDER_PORT = "9876"

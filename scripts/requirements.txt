@@ -1,0 +1,5 @@
+playwright>=1.48.0
+numpy>=1.26.0
+pillow>=10.0.0
+scipy>=1.11.0
+soundfile>=0.12.1

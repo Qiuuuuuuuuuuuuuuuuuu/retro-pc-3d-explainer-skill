@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1440px; overflow: hidden;
+    background: transparent;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    color: #F8FAFC;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "Consolas", "Cascadia Code", "JetBrains Mono", monospace; }
+
+  #stage { position: relative; width: 1080px; height: 1440px; overflow: hidden; background: transparent; }
+
+  /* ==================== PERSISTENT RETRO PC OS DESKTOP BACKDROP (2D SEGMENTS ONLY) ==================== */
+  #bg-2d {
+    position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(180deg, #163E57 0%, #1B3B5E 52%, #19264A 100%);
+    opacity: 0;
+  }
+  #bg-grid {
+    position: absolute; inset: -160px; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  #bg-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 42%, transparent 45%, rgba(6, 12, 28, 0.44) 100%);
+  }
+
+  /* ==================== PERSISTENT RETRO PC CHROME (MENUBAR + STEP PILL + SUBTITLE + WIN95 TASKBAR) ==================== */
+  #menubar {
+    position: absolute; top: 0; left: 0; right: 0; height: 50px; z-index: 80;
+    background: linear-gradient(180deg, #F1F5F9 0%, #DFE5EC 100%);
+    border-bottom: 2.5px solid #0F172A;
+    box-shadow: inset 0 1.5px 0 #FFFFFF, 0 3px 12px rgba(0,0,0,0.22);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  }
+  .menu-left { display: flex; align-items: center; gap: 4px; }
+  .menu-brand {
+    background: #0F172A; color: #38BDF8; padding: 5px 11px; border-radius: 6px;
+    margin-right: 6px; font-size: 16px; font-weight: 900; letter-spacing: 0.5px;
+  }
+  .menu-item {
+    padding: 5px 9px; border-radius: 6px; font-size: 15px; font-weight: 800; color: #334155; white-space: nowrap;
+  }
+  .menu-item.active { background: #1D4ED8; color: #FFFFFF; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+  .menu-item.done { color: #0F766E; }
+  .status-led {
+    display: flex; align-items: center; gap: 7px; background: #0F172A; color: #4ADE80;
+    padding: 5px 11px; border-radius: 6px; font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  .led-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 8px #4ADE80; }
+
+  #step-pill {
+    position: absolute; top: 58px; left: 26px; z-index: 75;
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(15, 23, 42, 0.94); color: #FFFFFF; border: 2px solid #38BDF8;
+    border-radius: 999px; padding: 4px 16px 4px 6px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.36); font-size: 16px; font-weight: 900;
+  }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; background: #FACC15; color: #0F172A;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900;
+  }
+
+  #sub-wrap {
+    position: absolute; left: 28px; right: 28px; bottom: 74px; z-index: 76;
+    display: flex; justify-content: center; pointer-events: none;
+  }
+  #sub-text {
+    max-width: 1012px;
+    background: rgba(10, 18, 36, 0.94);
+    border: 2px solid rgba(56, 189, 248, 0.65);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    color: #FFFFFF; font-size: 28px; font-weight: 900; line-height: 1.32;
+    padding: 10px 22px; border-radius: 14px; text-align: center;
+  }
+  .kw-hi  { color: #FACC15; }
+  .kw-hi2 { color: #2EE59D; }
+
+  #taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 60px; z-index: 80;
+    background: linear-gradient(180deg, #E5E7EB 0%, #CBD5E1 100%);
+    border-top: 2.5px solid #0F172A; box-shadow: inset 0 2px 0 #FFFFFF;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px;
+  }
+  .start-btn {
+    background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+    border: 2.5px solid #0F172A; box-shadow: 2px 2px 0 #0F172A; border-radius: 6px;
+    padding: 6px 12px; font-size: 17px; font-weight: 900; color: #0F172A; white-space: nowrap;
+  }
+  .task-tabs { display: flex; align-items: center; gap: 5px; flex: 1; overflow: hidden; }
+  .task-tab {
+    background: #F1F5F9; border: 2px solid #475569; border-radius: 5px;
+    padding: 6px 10px; font-size: 14px; font-weight: 800; color: #334155; white-space: nowrap;
+  }
+  .task-tab.active { background: #1E3A8A; border-color: #0F172A; color: #FFFFFF; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); }
+  .clock-pill {
+    background: #0F172A; color: #F8FAFC; border: 2px solid #334155; border-radius: 6px;
+    padding: 6px 12px; font-size: 16px; font-weight: 900; white-space: nowrap;
+  }
+
+  /* ==================== REUSABLE RETRO PC WINDOWS & REAL BROWSER CHROME ==================== */
+  .scene { position: absolute; inset: 0; z-index: 12; display: none; pointer-events: none; transform-origin: 540px 580px; }
+  .scene.show { display: block; }
+
+  .pc-win {
+    position: absolute; background: #ECE9D8; border: 3px solid #0F172A; border-radius: 11px;
+    box-shadow: 9px 11px 0 rgba(6,12,28,0.48); overflow: hidden; display: flex; flex-direction: column;
+    color: #0F172A;
+  }
+  .pc-tb {
+    height: 40px; flex-shrink: 0; border-bottom: 2.5px solid #0F172A;
+    background: linear-gradient(90deg, #1E3A8A 0%, #2563EB 60%, #3B82F6 100%);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; color: #FFFFFF;
+  }
+  .pc-tb.red  { background: linear-gradient(90deg, #991B1B 0%, #DC2626 60%, #EF4444 100%); }
+  .pc-tb.dark { background: linear-gradient(90deg, #111827 0%, #1F2937 100%); }
+  .pc-tb.teal { background: linear-gradient(90deg, #0F766E 0%, #0D9488 60%, #14B8A6 100%); }
+  .pc-title { font-size: 16px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  .win-btns { display: flex; gap: 5px; }
+  .w-btn {
+    width: 21px; height: 21px; background: #E2E8F0; color: #0F172A;
+    border: 2px solid #0F172A; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900;
+  }
+  .w-btn.close { background: #FCA5A5; }
+
+  .gh-browser {
+    position: absolute; top: 102px; left: 26px; width: 1028px; height: 1110px;
+    background: #0D1117; border: 3px solid #090D16; border-radius: 13px;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.52), 9px 11px 0 rgba(6,12,28,0.45);
+    overflow: hidden; display: flex; flex-direction: column; color: #E6EDF3;
+  }
+  .br-tabstrip {
+    height: 36px; background: #161B22; border-bottom: 1.5px solid #30363D;
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 0 12px; flex-shrink: 0;
+  }
+  .br-tabs { display: flex; align-items: flex-end; gap: 4px; }
+  .br-tab {
+    height: 29px; padding: 0 12px; border-radius: 7px 7px 0 0; font-size: 13px; font-weight: 700;
+    color: #8B949E; background: #0D1117; border: 1px solid #30363D; border-bottom: none;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .br-tab.active { background: #21262D; color: #F0F6FC; border-top: 2px solid #58A6FF; }
+  .br-addrbar {
+    height: 38px; background: #21262D; border-bottom: 1.5px solid #30363D;
+    display: flex; align-items: center; gap: 10px; padding: 0 14px; flex-shrink: 0;
+  }
+  .br-navbtns { display: flex; gap: 6px; color: #8B949E; font-size: 15px; font-weight: 900; }
+  .br-url {
+    flex: 1; height: 26px; background: #0D1117; border: 1.5px solid #30363D; border-radius: 7px;
+    display: flex; align-items: center; padding: 0 12px; gap: 8px; font-size: 13.5px; color: #C9D1D9;
+  }
+  .br-url.selected { background: #1D4ED8; border-color: #60A5FA; color: #FFFFFF; }
+
+  .vsc-win {
+    position: absolute; top: 102px; left: 26px; width: 1028px; height: 1110px;
+    background: #18181B; border: 3px solid #090D16; border-radius: 13px;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.56), 9px 11px 0 rgba(6,12,28,0.45);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .vsc-titlebar {
+    height: 38px; background: #1F1F24; border-bottom: 1.5px solid #2D2D35;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px; flex-shrink: 0;
+  }
+  .mac-dots { display: flex; gap: 7px; }
+  .mdot { width: 12px; height: 12px; border-radius: 50%; }
+  .vsc-search {
+    width: 440px; height: 24px; background: #2A2A32; border: 1px solid #3F3F4A; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: #A1A1AA; font-weight: 700;
+  }
+  .vsc-term { background: #0D0E12; border-top: 2px solid #2D2D36; display: flex; flex-direction: column; flex-shrink: 0; }
+  .term-tabs {
+    height: 30px; padding: 0 14px; border-bottom: 1px solid #22222A;
+    display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #71717A;
+  }
+  .vsc-statusbar {
+    height: 28px; background: #1D4ED8; padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: #FFFFFF; font-weight: 700; flex-shrink: 0;
+  }
+
+  .frosted-sheet {
+    position: absolute; background: rgba(244, 247, 252, 0.95);
+    border-left: 3px solid #0F172A; box-shadow: -12px 0 36px rgba(0,0,0,0.48);
+    color: #0F172A; padding: 18px 16px; display: flex; flex-direction: column;
+  }
+  .keycap {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #F8FAFC; color: #0F172A; border: 2.5px solid #0F172A;
+    box-shadow: 0 4px 0 #0F172A; border-radius: 7px; padding: 4px 12px;
+    font-family: "Consolas", monospace; font-size: 16px; font-weight: 900;
+  }
+
+  /* Animated OS Mouse Cursor + Click Ripple */
+  #sim-cursor-wrap { position: absolute; left: 0; top: 0; z-index: 90; pointer-events: none; opacity: 0; }
+  #sim-click-ring {
+    position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%;
+    border: 3.5px solid #38BDF8; opacity: 0;
+  }
+  #trans-veil {
+    position: absolute; inset: 0; z-index: 88; pointer-events: none;
+    background: radial-gradient(circle at 50% 45%, #1B3B5E 0%, #0D162B 100%);
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- 2D RETRO BLUEPRINT DESKTOP (Transparent during Full-3D Cycles shots!) -->
+  <div id="bg-2d">
+    <div id="bg-grid"></div>
+    <div id="bg-vignette"></div>
+  </div>
+
+  <!-- PERSISTENT RETRO PC TOP MENUBAR -->
+  <div id="menubar">
+    <div class="menu-left">
+      <div class="menu-brand mono">AI OS</div>
+      <div class="menu-item" id="mi-0">01 痛点</div>
+      <div class="menu-item" id="mi-1">02 概念</div>
+      <div class="menu-item" id="mi-2">03 Skill</div>
+      <div class="menu-item" id="mi-3">04 看页面</div>
+      <div class="menu-item" id="mi-4">05 AI避坑</div>
+      <div class="menu-item" id="mi-5">06 五步</div>
+    </div>
+    <div class="status-led mono"><span class="led-dot"></span><span id="led-txt">FEED // DISCOVER</span></div>
+  </div>
+
+  <!-- PERSISTENT STEP ACTION PILL -->
+  <div id="step-pill">
+    <span class="step-num" id="step-num">1</span>
+    <span id="step-txt">发现 GitHub 开源 AI 神器</span>
+  </div>
+
+  <!-- ==================== D01a (0.00 - 4.27): FULL 3D STUDIO + FLOATING RETRO DISCOVER WINDOW WITH REAL REPO PREVIEW ==================== -->
+  <div class="scene" id="sc-d01a">
+    <div id="d01a-win" class="pc-win" style="top:104px; left:62px; width:956px;">
+      <div class="pc-tb">
+        <div class="pc-title"><span>🔥</span><span>AI_Discover.exe — 161k Stars 爆火开源神器</span></div>
+        <div class="win-btns"><div class="w-btn">_</div><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+      </div>
+      <div style="background:#0D1117; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:16px; color:#F8FAFC;">
+        <div style="width:152px; height:86px; border-radius:8px; overflow:hidden; border:2px solid #38BDF8; flex-shrink:0;">
+          <img src="../03_视觉设计/real_captures/gh_readme_hero.png" style="width:100%; height:100%; object-fit:cover; object-position:50% 42%;" />
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; align-items:center; gap:9px;">
+            <span style="font-size:23px; font-weight:900;">ui-ux-pro-max-skill</span>
+            <span style="background:#14532D; color:#4ADE80; border:1.5px solid #22C55E; padding:2px 9px; border-radius:999px; font-size:12.5px; font-weight:800;">GitHub 已开源</span>
+          </div>
+          <div id="d01a-link" class="mono" style="margin-top:6px; font-size:14.5px; color:#58A6FF; text-decoration:underline; padding:3px 6px; border-radius:6px; display:inline-block;">
+            github.com/nextlevelbuilder/ui-ux-pro-max-skill
+          </div>
+        </div>
+        <div style="text-align:right; flex-shrink:0;">
+          <div style="background:#161B22; border:2px solid #FACC15; color:#FACC15; border-radius:8px; padding:5px 12px; font-size:16px; font-weight:900;">★ 161.4k</div>
+          <div style="font-size:12px; color:#8B949E; margin-top:4px; font-weight:700;">点击打开仓库 ↗</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D01b (4.27 - 9.69): 100% REAL GITHUB REPO SCREENSHOT (OVERWHELMING ENGLISH) ==================== -->
+  <div class="scene" id="sc-d01b">
+    <div id="d01b-browser" class="gh-browser">
+      <div class="br-tabstrip">
+        <div class="br-tabs">
+          <div class="br-tab active"><span>🐙</span><span>nextlevelbuilder/ui-ux-pro-max-skill</span><span style="margin-left:6px;color:#6E7681;">×</span></div>
+          <div class="br-tab"><span>🌐</span><span>AI 推荐帖</span></div>
+        </div>
+        <div class="win-btns" style="padding-bottom:6px;"><div class="w-btn">_</div><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+      </div>
+      <div class="br-addrbar">
+        <div class="br-navbtns"><span>←</span><span>→</span><span>↻</span></div>
+        <div class="br-url mono"><span>🔒</span><span>https://github.com/nextlevelbuilder/ui-ux-pro-max-skill</span></div>
+      </div>
+      <!-- REAL GITHUB DARK SCREENSHOT -->
+      <div style="flex:1; position:relative; overflow:hidden; background:#0D1117;">
+        <img id="d01b-img" src="../03_视觉设计/real_captures/gh_repo_top.png"
+             style="width:100%; height:auto; display:block; transform-origin: 42% 40%;" />
+        <!-- Floating Confusion Badges -->
+        <div id="d01b-q1" style="position:absolute; top:128px; right:38px; background:#DC2626; color:#FFF; border:2.5px solid #0F172A; box-shadow:5px 5px 0 #0F172A; padding:7px 14px; border-radius:8px; font-size:18px; font-weight:900;">? 359 Commits 是啥？</div>
+        <div id="d01b-q2" style="position:absolute; top:320px; left:240px; background:#EA580C; color:#FFF; border:2.5px solid #0F172A; box-shadow:5px 5px 0 #0F172A; padding:7px 14px; border-radius:8px; font-size:18px; font-weight:900;">? 满屏英文文件夹！</div>
+        <div id="d01b-q3" style="position:absolute; top:520px; right:64px; background:#B91C1C; color:#FFF; border:2.5px solid #0F172A; box-shadow:5px 5px 0 #0F172A; padding:7px 14px; border-radius:8px; font-size:18px; font-weight:900;">? 第一步到底点哪？！</div>
+        <!-- Win95 Alert Overlay -->
+        <div id="d01b-alert" class="pc-win" style="top:375px; left:255px; width:525px; z-index:20;">
+          <div class="pc-tb red">
+            <div class="pc-title"><span>⚠</span><span>Beginner_Panic.exe</span></div>
+            <div class="win-btns"><div class="w-btn close">×</div></div>
+          </div>
+          <div style="background:#FEF2F2; padding:18px 20px; display:flex; align-items:center; gap:16px;">
+            <div style="font-size:40px;">😵</div>
+            <div>
+              <div style="font-size:22px; font-weight:900; color:#991B1B;">点进来全是英文 + 代码树？</div>
+              <div style="font-size:15px; color:#7F1D1D; font-weight:700; margin-top:4px;">别关页面！其实 90% 的文件根本不用看</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D01c (9.69 - 17.20): FULL 3D STUDIO + RETRO 3-MIN DOCK HUD ==================== -->
+  <div class="scene" id="sc-d01c">
+    <div id="d01c-win" class="pc-win" style="top:104px; left:64px; width:952px;">
+      <div class="pc-tb">
+        <div class="pc-title"><span>⏱</span><span>3Min_Masterplan.exe — 零基础三分钟搞懂</span></div>
+        <div class="win-btns"><div class="w-btn">_</div><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+      </div>
+      <div style="background:#0F172A; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px;">
+        <div style="background:#1E293B; border:2.5px solid #FACC15; border-radius:10px; padding:10px 18px; text-align:center; flex-shrink:0;">
+          <div class="mono" style="font-size:34px; font-weight:900; color:#FACC15; line-height:1;">03:00</div>
+          <div style="font-size:12px; font-weight:800; color:#94A3B8; margin-top:4px;">零基础速通</div>
+        </div>
+        <div style="display:flex; gap:12px; flex:1;">
+          <div id="d01c-p0" style="flex:1; background:#1E3A8A; border:2.5px solid #60A5FA; border-radius:10px; padding:12px; text-align:center;">
+            <div class="mono" style="font-size:13px; color:#93C5FD; font-weight:900;">DISK 01</div>
+            <div style="font-size:22px; font-weight:900; color:#FFF; margin-top:2px;">GitHub</div>
+          </div>
+          <div id="d01c-p1" style="flex:1; background:#065F46; border:2.5px solid #34D399; border-radius:10px; padding:12px; text-align:center;">
+            <div class="mono" style="font-size:13px; color:#6EE7B7; font-weight:900;">DISK 02</div>
+            <div style="font-size:22px; font-weight:900; color:#FFF; margin-top:2px;">开源协议</div>
+          </div>
+          <div id="d01c-p2" style="flex:1; background:#4C1D95; border:2.5px solid #C084FC; border-radius:10px; padding:12px; text-align:center;">
+            <div class="mono" style="font-size:13px; color:#E9D5FF; font-weight:900;">DISK 03</div>
+            <div style="font-size:22px; font-weight:900; color:#FFF; margin-top:2px;">AI Skill</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D02 (17.20 - 42.96): REAL GITHUB FILES -> WIN95 VAULT + REAL GITHUB LICENSE PAGE ==================== -->
+  <div class="scene" id="sc-d02">
+    <!-- Phase A (17.20 - 28.42): Real GitHub File List (Left) + Win95 Vault Transfer (Right) -->
+    <div id="d02-phaseA" style="position:absolute; inset:0;">
+      <div class="pc-win" style="top:110px; left:26px; width:498px; height:810px;">
+        <div class="pc-tb dark">
+          <div class="pc-title"><span>🐙</span><span>真实 GitHub 仓库目录</span></div>
+          <div class="win-btns"><div class="w-btn">_</div><div class="w-btn close">×</div></div>
+        </div>
+        <div style="background:#0D1117; flex:1; position:relative; overflow:hidden;">
+          <!-- REAL GitHub Repo Top cropped to the file tree column! -->
+          <img src="../03_视觉设计/real_captures/gh_repo_top.png"
+               style="position:absolute; top:-165px; left:-18px; width:715px; max-width:none;" />
+          <!-- Callout Highlights pinned over real folders -->
+          <div id="d02-hl0" style="position:absolute; top:488px; left:10px; right:10px; height:36px; border:3px solid #60A5FA; background:rgba(59,130,246,0.22); border-radius:6px; display:flex; align-items:center; justify-content:flex-end; padding-right:10px;">
+            <span style="background:#1D4ED8; color:#FFF; font-size:13px; font-weight:900; padding:2px 8px; border-radius:4px;">① 核心代码 src/</span>
+          </div>
+          <div id="d02-hl1" style="position:absolute; top:275px; left:10px; right:10px; height:36px; border:3px solid #4ADE80; background:rgba(34,197,94,0.22); border-radius:6px; display:flex; align-items:center; justify-content:flex-end; padding-right:10px;">
+            <span style="background:#15803D; color:#FFF; font-size:13px; font-weight:900; padding:2px 8px; border-radius:4px;">② 工具脚本 cli / scripts</span>
+          </div>
+          <div id="d02-hl2" style="position:absolute; top:665px; left:10px; right:10px; height:40px; border:3px solid #FACC15; background:rgba(250,204,21,0.22); border-radius:6px; display:flex; align-items:center; justify-content:flex-end; padding-right:10px;">
+            <span style="background:#B45309; color:#FFF; font-size:13px; font-weight:900; padding:2px 8px; border-radius:4px;">③ 说明文档 AGENTS / README</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Win95 GitHub Software Vault Transfer Window -->
+      <div class="pc-win" style="top:110px; left:546px; width:508px; height:670px;">
+        <div class="pc-tb">
+          <div class="pc-title"><span>📦</span><span>GitHub_Vault.exe — 开源软件仓库</span></div>
+          <div class="win-btns"><div class="w-btn">_</div><div class="w-btn close">×</div></div>
+        </div>
+        <div style="background:#F1F5F9; flex:1; padding:18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="background:#0F172A; border:2.5px solid #0F172A; border-radius:10px; padding:18px; color:#F8FAFC;">
+            <div style="display:flex; align-items:center; gap:14px;">
+              <div style="width:60px; height:60px; border-radius:14px; background:#2563EB; display:flex; align-items:center; justify-content:center; font-size:30px; border:2px solid #93C5FD;">🐙</div>
+              <div>
+                <div style="font-size:23px; font-weight:900;">GitHub 开源软件仓库</div>
+                <div class="mono" style="font-size:12.5px; color:#38BDF8; margin-top:2px;">CODE + TOOLS + MANUALS</div>
+              </div>
+            </div>
+            <div style="margin-top:16px; display:flex; flex-direction:column; gap:10px;">
+              <div id="d02-slot0" style="background:#1E293B; border:2px solid #334155; border-radius:8px; padding:11px 14px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:16px; font-weight:800;">01 · 项目代码 <span class="mono" style="color:#60A5FA;font-size:13px;">src/</span></span>
+                <span id="d02-st0" class="mono" style="font-size:13px; color:#64748B;">WAITING</span>
+              </div>
+              <div id="d02-slot1" style="background:#1E293B; border:2px solid #334155; border-radius:8px; padding:11px 14px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:16px; font-weight:800;">02 · 自动化工具 <span class="mono" style="color:#4ADE80;font-size:13px;">cli/</span></span>
+                <span id="d02-st1" class="mono" style="font-size:13px; color:#64748B;">WAITING</span>
+              </div>
+              <div id="d02-slot2" style="background:#1E293B; border:2px solid #334155; border-radius:8px; padding:11px 14px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:16px; font-weight:800;">03 · 使用说明 <span class="mono" style="color:#FACC15;font-size:13px;">README.md</span></span>
+                <span id="d02-st2" class="mono" style="font-size:13px; color:#64748B;">WAITING</span>
+              </div>
+            </div>
+          </div>
+          <div style="background:#FFFFFF; border:2.5px solid #0F172A; border-radius:8px; padding:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:900; color:#0F172A; margin-bottom:8px;">
+              <span>打包托管到 GitHub 开源仓库...</span>
+              <span id="d02-pct" class="mono" style="color:#1D4ED8;">0%</span>
+            </div>
+            <div style="height:24px; background:#E2E8F0; border:2px solid #0F172A; padding:2px; display:flex; gap:3px;" id="d02-pblocks"></div>
+            <div style="margin-top:8px; font-size:13px; color:#475569; font-weight:700;">程序员把代码、工具和说明书全部打包放在这儿</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase B (28.42 - 42.96): 100% REAL GITHUB LICENSE PAGE + FROSTED TRANSLATOR + PHYSICAL MIT STAMP -->
+    <div id="d02-phaseB" style="position:absolute; inset:0; opacity:0;">
+      <div class="gh-browser" style="height:1095px;">
+        <div class="br-tabstrip">
+          <div class="br-tabs">
+            <div class="br-tab active"><span>⚖</span><span>ui-ux-pro-max-skill / LICENSE</span></div>
+          </div>
+          <div class="win-btns" style="padding-bottom:6px;"><div class="w-btn">_</div><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+        </div>
+        <div class="br-addrbar">
+          <div class="br-navbtns"><span>←</span><span>→</span><span>↻</span></div>
+          <div class="br-url mono"><span>🔒</span><span>github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/<b style="color:#4ADE80;">LICENSE</b></span></div>
+        </div>
+        <div style="flex:1; position:relative; overflow:hidden; background:#0D1117;">
+          <!-- REAL GITHUB LICENSE SCREENSHOT (shifted slightly left so MIT Permissions + Full License Text fill left 62%!) -->
+          <img id="d02-lic-img" src="../03_视觉设计/real_captures/gh_license.png"
+               style="position:absolute; top:-92px; left:-245px; width:1130px; max-width:none;" />
+          <!-- Live highlight box over real GitHub Permissions card -->
+          <div id="d02-lic-permbox" style="position:absolute; top:112px; left:445px; width:152px; height:145px; border:3px solid #4ADE80; background:rgba(34,197,94,0.16); border-radius:8px; opacity:0;"></div>
+          <!-- Live highlight over real Copyright line (Line 3) -->
+          <div id="d02-lic-crbox" style="position:absolute; top:450px; left:135px; width:415px; height:32px; border:2.5px solid #FACC15; background:rgba(250,204,21,0.22); border-radius:6px; opacity:0;"></div>
+
+          <!-- Frosted Glass Retro License Translator Sheet (Right Side) -->
+          <div id="d02-inspector" class="frosted-sheet" style="top:0; right:0; bottom:0; width:395px; justify-content:flex-start; gap:13px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2.5px solid #0F172A; padding-bottom:9px;">
+              <div style="font-size:20px; font-weight:900;">🔍 LICENSE 权限速查</div>
+              <span class="mono" style="background:#0F172A; color:#4ADE80; padding:3px 8px; border-radius:5px; font-size:11.5px; font-weight:900;">MIT</span>
+            </div>
+            <div id="d02-chk0" style="background:#FFFFFF; border:2.5px solid #0F172A; border-radius:10px; padding:12px 13px; box-shadow:4px 4px 0 #0F172A;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:17px; font-weight:900;">1. 能不能免费用？</span>
+                <span style="background:#DCFCE7; color:#15803D; border:2px solid #16A34A; padding:2px 9px; border-radius:6px; font-weight:900; font-size:13.5px;">✓ 允许</span>
+              </div>
+              <div class="mono" style="font-size:11.5px; color:#475569; margin-top:4px;">Private use · free of charge</div>
+            </div>
+            <div id="d02-chk1" style="background:#FFFFFF; border:2.5px solid #0F172A; border-radius:10px; padding:12px 13px; box-shadow:4px 4px 0 #0F172A;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:17px; font-weight:900;">2. 能不能修改？</span>
+                <span style="background:#DBEAFE; color:#1D4ED8; border:2px solid #2563EB; padding:2px 9px; border-radius:6px; font-weight:900; font-size:13.5px;">✓ 允许</span>
+              </div>
+              <div class="mono" style="font-size:11.5px; color:#475569; margin-top:4px;">Modification &amp; Distribution</div>
+            </div>
+            <div id="d02-chk2" style="background:#FFFFFF; border:2.5px solid #0F172A; border-radius:10px; padding:12px 13px; box-shadow:4px 4px 0 #0F172A;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:17px; font-weight:900;">3. 能不能商用？</span>
+                <span style="background:#FEF3C7; color:#B45309; border:2px solid #D97706; padding:2px 9px; border-radius:6px; font-weight:900; font-size:13.5px;">✓ 可商用</span>
+              </div>
+              <div class="mono" style="font-size:11.5px; color:#475569; margin-top:4px;">Commercial use（留原作者声明）</div>
+            </div>
+            <div id="d02-mit-note" style="background:#052E16; color:#ECFDF5; border:2.5px solid #22C55E; border-radius:10px; padding:13px;">
+              <div style="font-size:17px; font-weight:900; color:#4ADE80;">✓ MIT 最宽松 · 个人/商用放心用</div>
+              <div style="font-size:13px; color:#BBF7D0; margin-top:4px; font-weight:700;">唯一前提：保留原作者 Copyright 声明</div>
+            </div>
+          </div>
+
+          <!-- Physical MIT Stamp slamming onto REAL LICENSE page -->
+          <div id="d02-stamp" style="position:absolute; top:555px; left:115px; border:6px solid #22C55E; color:#4ADE80; background:rgba(5,46,22,0.92); border-radius:14px; padding:12px 26px; text-align:center; box-shadow:0 12px 28px rgba(0,0,0,0.55); transform:rotate(-10deg) scale(2.2); opacity:0; z-index:25;">
+            <div class="mono" style="font-size:40px; font-weight:900; letter-spacing:4px; line-height:1;">MIT PASS</div>
+            <div style="font-size:14.5px; font-weight:900; color:#BBF7D0; margin-top:4px;">个人 &amp; 商用宽松通行</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D03a (42.96 - 48.53): FULL 3D CLOSEUP + FLOATING REAL SKILL.MD PREVIEW ==================== -->
+  <div class="scene" id="sc-d03a">
+    <div id="d03a-win" class="pc-win" style="top:102px; left:64px; width:952px;">
+      <div class="pc-tb dark">
+        <div class="pc-title"><span style="color:#4ADE80;">◈</span><span class="mono">.claude/skills/ui-ux-pro-max/SKILL.md — 真实文件</span></div>
+        <div class="win-btns"><div class="w-btn">_</div><div class="w-btn close">×</div></div>
+      </div>
+      <div style="background:#0D1117; height:172px; position:relative; overflow:hidden;">
+        <img src="../03_视觉设计/real_captures/gh_skill_md.png"
+             style="position:absolute; top:-290px; left:-270px; width:1260px; max-width:none;" />
+        <div style="position:absolute; right:16px; bottom:14px; background:#052E16; border:2px solid #22C55E; color:#4ADE80; padding:6px 14px; border-radius:8px; font-size:16px; font-weight:900; box-shadow:4px 4px 0 #090D16;">
+          写给 AI Agent 的操作说明书 ✓
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D03b (48.53 - 59.16): REAL SKILL.MD REPO VIEW + PROMPT -> CARTRIDGE -> LIVE CLI ==================== -->
+  <div class="scene" id="sc-d03b">
+    <div class="vsc-win">
+      <div class="vsc-titlebar">
+        <div class="mac-dots"><div class="mdot" style="background:#EF4444;"></div><div class="mdot" style="background:#FACC15;"></div><div class="mdot" style="background:#22C55E;"></div></div>
+        <div class="vsc-search mono">◈ ui-ux-pro-max/SKILL.md — AI Agent 技能封装实演</div>
+        <div class="mono" style="font-size:12px; color:#4ADE80; font-weight:800;">AI OS · IDE</div>
+      </div>
+      <!-- Upper: Real SKILL.md Screenshot + Collapsing Messy Prompt Overlay -->
+      <div style="height:560px; position:relative; overflow:hidden; background:#0D1117; border-bottom:2px solid #2D2D36;">
+        <img src="../03_视觉设计/real_captures/gh_skill_md.png"
+             style="position:absolute; top:-150px; left:-18px; width:1050px; max-width:none;" />
+        <!-- Messy Prompt Box (fades & shrinks away as SKILL.md takes over!) -->
+        <div id="d03b-old" style="position:absolute; top:16px; left:275px; right:20px; background:rgba(42,18,21,0.96); border:2.5px solid #EF4444; border-radius:10px; padding:12px 15px; box-shadow:0 10px 28px rgba(0,0,0,0.55); z-index:10;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <span style="font-size:15px; font-weight:900; color:#FCA5A5;">❌ 以前：每次干活反复手写一大段冗长 Prompt</span>
+            <span class="mono" style="font-size:12px; color:#F87171;">480+ words</span>
+          </div>
+          <div style="font-size:13px; color:#FECACA; line-height:1.45;">
+            请严格按照现代设计规范，配色对比度必须大于 7:1，不要用默认蓝，注意留白比例 35%，标题字重 900，卡片圆角 14px，先做网格布局再查适配...
+          </div>
+        </div>
+        <!-- 4 Real Skill Pill Badges aligned along bottom of real SKILL.md view -->
+        <div style="position:absolute; left:275px; right:20px; bottom:16px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; z-index:12;">
+          <div id="d03b-m0" style="background:rgba(15,23,42,0.95); border:2.5px solid #38BDF8; border-radius:9px; padding:10px 6px; text-align:center; box-shadow:4px 4px 0 #090D16;">
+            <div style="font-size:15px; font-weight:900; color:#38BDF8;">🧭 工作流程</div>
+            <div class="mono" style="font-size:11px; color:#94A3B8; margin-top:2px;">When to Apply</div>
+          </div>
+          <div id="d03b-m1" style="background:rgba(15,23,42,0.95); border:2.5px solid #FACC15; border-radius:9px; padding:10px 6px; text-align:center; box-shadow:4px 4px 0 #090D16;">
+            <div style="font-size:15px; font-weight:900; color:#FACC15;">📐 专业规范</div>
+            <div class="mono" style="font-size:11px; color:#94A3B8; margin-top:2px;">data/ · 194 rules</div>
+          </div>
+          <div id="d03b-m2" style="background:rgba(15,23,42,0.95); border:2.5px solid #C084FC; border-radius:9px; padding:10px 6px; text-align:center; box-shadow:4px 4px 0 #090D16;">
+            <div style="font-size:15px; font-weight:900; color:#C084FC;">🎨 参考模板</div>
+            <div class="mono" style="font-size:11px; color:#94A3B8; margin-top:2px;">references/</div>
+          </div>
+          <div id="d03b-m3" style="background:rgba(15,23,42,0.95); border:2.5px solid #4ADE80; border-radius:9px; padding:10px 6px; text-align:center; box-shadow:4px 4px 0 #090D16;">
+            <div style="font-size:15px; font-weight:900; color:#4ADE80;">⚙ 自动化脚本</div>
+            <div class="mono" style="font-size:11px; color:#94A3B8; margin-top:2px;">scripts/</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lower Integrated AI Agent Terminal (Cartridge Dock + Live CLI Activation) -->
+      <div class="vsc-term" style="flex:1;">
+        <div class="term-tabs">
+          <div style="display:flex; gap:16px;"><span>问题</span><span>输出</span><span style="color:#FFF;font-weight:800;border-bottom:2px solid #38BDF8;padding-bottom:4px;">终端 — AI Agent</span></div>
+          <div class="mono" id="d03b-badge" style="color:#38BDF8; font-weight:900;">● LOADING SKILL...</div>
+        </div>
+        <div class="mono" style="padding:16px 20px; font-size:15px; line-height:1.72; color:#E4E4E7;">
+          <div id="d03b-cart" style="display:inline-flex; align-items:center; gap:14px; background:linear-gradient(135deg,#1E3A8A,#312E81); border:2.5px solid #38BDF8; border-radius:10px; padding:10px 18px; margin-bottom:12px;">
+            <span style="font-size:20px; font-weight:900; color:#FFF;">◈ SKILL.md 卡带已插入</span>
+            <span style="background:#052E16; color:#4ADE80; border:1.5px solid #22C55E; padding:2px 10px; border-radius:6px; font-size:13px; font-weight:900;">ui-ux-pro-max</span>
+          </div>
+          <div id="d03b-log0" style="opacity:0;"><span style="color:#38BDF8;">●</span> Mounted <span style="color:#FACC15;">.agents/skills/ui-ux-pro-max/SKILL.md</span></div>
+          <div id="d03b-log1" style="opacity:0;"><span style="color:#4ADE80;">✓</span> Indexed <b>80 UI styles</b> + <b>194 palettes</b> + <b>141 UX rules</b></div>
+          <div id="d03b-log2" style="opacity:0;"><span style="color:#4ADE80;">✓</span> Scripts &amp; references bound automatically</div>
+          <div id="d03b-log3" style="opacity:0; margin-top:10px; width:680px; background:#052E16; border:2px solid #22C55E; border-radius:8px; padding:10px 14px; color:#4ADE80; font-family:'Microsoft YaHei',sans-serif; font-size:18px; font-weight:900;">
+            ⚡ 装上之后，AI 直接学会了一整套专业套路 ✓
+          </div>
+        </div>
+      </div>
+      <div class="vsc-statusbar mono">
+        <div>⑂ main* &nbsp; ◈ Active Skill: ui-ux-pro-max</div>
+        <div>UTF-8 &nbsp; Markdown &nbsp; ● AI Agent Ready</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D04 (59.16 - 91.18): 100% REAL GITHUB REPO -> ZOOM REAL ABOUT -> SCROLL REAL README! ==================== -->
+  <div class="scene" id="sc-d04">
+    <div id="d04-browser" class="gh-browser">
+      <div class="br-tabstrip">
+        <div class="br-tabs">
+          <div class="br-tab active"><span>🐙</span><span>nextlevelbuilder/ui-ux-pro-max-skill</span></div>
+          <div class="br-tab" id="d04-badtab" style="background:#2A1215; border-color:#7F1D1D; color:#FCA5A5;"><span>📦</span><span>不适合的项目-划走</span><span style="margin-left:6px;color:#EF4444;font-weight:900;">×</span></div>
+        </div>
+        <div class="win-btns" style="padding-bottom:6px;"><div class="w-btn">_</div><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+      </div>
+      <div class="br-addrbar">
+        <div class="br-navbtns"><span>←</span><span>→</span><span>↻</span></div>
+        <div class="br-url mono"><span>🔒</span><span>https://github.com/nextlevelbuilder/ui-ux-pro-max-skill</span></div>
+      </div>
+
+      <!-- Viewport hosting REAL GitHub Repo Top (for Phase 1 & 2 Zoom About) + REAL README Stack (for Phase 3 Scroll!) -->
+      <div style="flex:1; overflow:hidden; position:relative; background:#0D1117;">
+        <!-- SUB-VIEW A (59.16 - 77.81): REAL gh_repo_top.png + Dim File List + True Camera Zoom to REAL About -->
+        <div id="d04-viewA" style="position:absolute; inset:0; transform-origin: 870px 330px;">
+          <img src="../03_视觉设计/real_captures/gh_repo_top.png" style="width:100%; height:auto; display:block;" />
+          <!-- Frosted Dim Veil strictly covering ONLY the left file list! -->
+          <div id="d04-dim" style="position:absolute; top:212px; left:18px; width:722px; height:740px; background:rgba(10,18,36,0.84); border:2.5px dashed #64748B; border-radius:10px; display:flex; align-items:center; justify-content:center; opacity:0;">
+            <div style="background:#1E293B; border:2.5px solid #94A3B8; color:#F8FAFC; padding:14px 26px; border-radius:10px; font-size:24px; font-weight:900; box-shadow:6px 6px 0 #090D16;">
+              ✋ 文件列表先放一边！
+            </div>
+          </div>
+          <!-- Precision Callout Frames over the REAL About Column -->
+          <div id="d04-ab-frame" style="position:absolute; top:208px; right:14px; width:268px; height:540px; border:3px solid #38BDF8; border-radius:10px; box-shadow:0 0 28px rgba(56,189,248,0.45); opacity:0;"></div>
+          <!-- Highlight 1: Bio + Floating Chinese Translation -->
+          <div id="d04-ab0" style="position:absolute; top:252px; right:18px; width:258px; height:84px; border:2.5px solid #FACC15; background:rgba(250,204,21,0.14); border-radius:7px; opacity:0;">
+            <div style="position:absolute; top:-25px; right:0; background:#FACC15; color:#0F172A; font-size:11.5px; font-weight:900; padding:2px 8px; border-radius:5px; white-space:nowrap;">① 一句话看清干嘛用</div>
+          </div>
+          <!-- Highlight 2: Supported AI Tools Topics -->
+          <div id="d04-ab1" style="position:absolute; top:360px; right:18px; width:258px; height:152px; border:2.5px solid #38BDF8; background:rgba(56,189,248,0.14); border-radius:7px; opacity:0;">
+            <div style="position:absolute; top:-23px; left:0; background:#2563EB; color:#FFF; font-size:11.5px; font-weight:900; padding:2px 8px; border-radius:5px; white-space:nowrap;">② 支持哪些 AI 工具 (Topics)</div>
+          </div>
+          <!-- Highlight 3: MIT License + Stars -->
+          <div id="d04-ab2" style="position:absolute; top:536px; right:18px; width:258px; height:198px; border:2.5px solid #4ADE80; background:rgba(74,222,128,0.14); border-radius:7px; opacity:0;">
+            <div style="position:absolute; bottom:-24px; left:0; background:#16A34A; color:#FFF; font-size:11.5px; font-weight:900; padding:2px 8px; border-radius:5px; white-space:nowrap;">③ MIT 协议 + 161k 星标</div>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW B (77.81 - 91.18): REAL CONTINUOUSLY SCROLLING README.md SCREENSHOTS! -->
+        <div id="d04-viewB" style="position:absolute; inset:0; opacity:0; overflow:hidden; background:#0D1117;">
+          <div id="d04-rm-stack" style="position:relative; width:100%;">
+            <!-- Real README Section 1: Hero & What it does -->
+            <div style="position:relative; width:100%; height:620px; overflow:hidden; border-bottom:2px solid #30363D;">
+              <img src="../03_视觉设计/real_captures/gh_readme_hero.png" style="width:128%; max-width:none; margin-left:-18px; margin-top:-4px;" />
+              <div id="d04-bm0" style="position:absolute; top:28px; right:18px; background:#2563EB; border:2.5px solid #0F172A; box-shadow:5px 5px 0 #090D16; color:#FFF; padding:10px 18px; border-radius:10px; font-size:20px; font-weight:900;">
+                📑 书签 ① 能解决什么问题
+              </div>
+            </div>
+            <!-- Real README Section 2: Prerequisites (Python 3.x / Node) -->
+            <div style="position:relative; width:100%; height:500px; overflow:hidden; border-bottom:2px solid #30363D;">
+              <img src="../03_视觉设计/real_captures/gh_readme_prereq.png" style="width:128%; max-width:none; margin-left:-18px; margin-top:-44px;" />
+              <div id="d04-bm1" style="position:absolute; top:36px; right:18px; background:#D97706; border:2.5px solid #0F172A; box-shadow:5px 5px 0 #090D16; color:#FFF; padding:10px 18px; border-radius:10px; font-size:20px; font-weight:900;">
+                📑 书签 ② 电脑环境要求 (Python / Node)
+              </div>
+            </div>
+            <!-- Real README Section 3: Installation & CLI Commands -->
+            <div style="position:relative; width:100%; height:960px; overflow:hidden;">
+              <img src="../03_视觉设计/real_captures/gh_readme_install.png" style="width:128%; max-width:none; margin-left:-18px; margin-top:-46px;" />
+              <div id="d04-bm2" style="position:absolute; top:68px; right:18px; background:#16A34A; border:2.5px solid #0F172A; box-shadow:5px 5px 0 #090D16; color:#FFF; padding:10px 18px; border-radius:10px; font-size:20px; font-weight:900;">
+                📑 书签 ③ 具体怎么安装和调用
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D05a (91.18 - 104.23): FULL 3D TYPING + FLOATING RETRO WORKFLOW BANNER ==================== -->
+  <div class="scene" id="sc-d05a">
+    <div id="d05a-win" class="pc-win" style="top:106px; left:68px; width:944px;">
+      <div class="pc-tb teal">
+        <div class="pc-title"><span>🤖</span><span>AI_Agent_Hack.exe — 英文看不懂？直接甩给 AI！</span></div>
+        <div class="win-btns"><div class="w-btn">_</div><div class="w-btn close">×</div></div>
+      </div>
+      <div style="background:#0F172A; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <div style="background:#1E293B; border:2px solid #38BDF8; border-radius:9px; padding:10px 14px; font-size:17px; font-weight:900; color:#E0F2FE;">📋 复制 GitHub 链接 / README</div>
+        <div class="keycap">Ctrl+C</div>
+        <div style="font-size:24px; color:#2EE59D; font-weight:900;">➔</div>
+        <div style="background:#064E3B; border:2px solid #2EE59D; border-radius:9px; padding:10px 16px; font-size:17px; font-weight:900; color:#A7F3D0;">🤖 发给 AI Agent 代办</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D05b (104.23 - 113.52): REAL README INSTALL COPY -> LIVE STREAMING AI AGENT CLI ==================== -->
+  <div class="scene" id="sc-d05b">
+    <!-- Top: REAL GitHub Installation Screenshot being copied! -->
+    <div class="pc-win" style="top:102px; left:26px; width:1028px; height:216px;">
+      <div class="pc-tb dark" style="height:34px;">
+        <div class="pc-title" style="font-size:14.5px;"><span>🌐</span><span>真实 GitHub README 安装段落 — 全选复制甩给 AI</span></div>
+        <div class="win-btns"><div class="w-btn close">×</div></div>
+      </div>
+      <div style="flex:1; background:#0D1117; position:relative; overflow:hidden;">
+        <img src="../03_视觉设计/real_captures/gh_readme_install.png"
+             style="position:absolute; top:-568px; left:-18px; width:1260px; max-width:none;" />
+        <!-- Animated Blue Text-Selection Tint + Ctrl+C Badge -->
+        <div id="d05b-sel" style="position:absolute; top:14px; left:36px; width:580px; height:146px; background:rgba(37,99,235,0.34); border:2.5px solid #60A5FA; border-radius:6px;"></div>
+        <div style="position:absolute; right:22px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:10px;">
+          <div id="d05b-kc" class="keycap">Ctrl+C</div>
+          <span style="font-size:24px; color:#38BDF8; font-weight:900;">⬇</span>
+          <div class="keycap" style="background:#FEF08A;">Ctrl+V</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Authentic AI Agent CLI Workbench Streaming 3 Tasks -->
+    <div class="vsc-win" style="top:334px; height:880px;">
+      <div class="vsc-titlebar">
+        <div class="mac-dots"><div class="mdot" style="background:#EF4444;"></div><div class="mdot" style="background:#FACC15;"></div><div class="mdot" style="background:#22C55E;"></div></div>
+        <div class="vsc-search mono">🤖 AI Agent Terminal — Antigravity / Claude Code</div>
+        <div class="mono" style="font-size:12px; color:#4ADE80; font-weight:900;">● AUTO-EXEC</div>
+      </div>
+      <div style="flex:1; background:#0D0E12; padding:16px 20px; display:flex; flex-direction:column; gap:12px;">
+        <div style="background:#1E293B; border:2px solid #38BDF8; border-radius:10px; padding:12px 15px;">
+          <div class="mono" style="font-size:12.5px; color:#38BDF8; font-weight:900;">&gt; USER PROMPT</div>
+          <div style="font-size:16.5px; font-weight:800; color:#F8FAFC; margin-top:3px;">
+            把 <span class="mono" style="color:#FACC15;">ui-ux-pro-max-skill</span> 发给你：①大白话讲作用 ②查我电脑环境 ③直接帮我装好！
+          </div>
+        </div>
+        <div id="d05b-c0" style="background:#161B22; border:2px solid #334155; border-radius:10px; padding:13px 15px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:18.5px; font-weight:900; color:#60A5FA;">① 大白话解读工具用途</span>
+            <span class="mono" style="background:#1E3A8A; color:#93C5FD; padding:2px 8px; border-radius:5px; font-size:12px; font-weight:900;">● Read README</span>
+          </div>
+          <div style="font-size:15px; color:#E2E8F0; margin-top:5px; font-weight:700;">
+            前端设计增强包：装完后你让 AI 写网页，它会自动套用专业配色、字体和现代布局，告别土味页面。
+          </div>
+        </div>
+        <div id="d05b-c1" style="background:#161B22; border:2px solid #334155; border-radius:10px; padding:13px 15px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:18.5px; font-weight:900; color:#FACC15;">② 自动检测本机运行环境</span>
+            <span class="mono" style="background:#064E3B; color:#4ADE80; padding:2px 8px; border-radius:5px; font-size:12px; font-weight:900;">✓ ENV PASS</span>
+          </div>
+          <div class="mono" style="background:#090D16; border:1px solid #30363D; border-radius:7px; padding:9px 12px; margin-top:7px; font-size:14px; line-height:1.55;">
+            <div><span style="color:#4ADE80;">$</span> node -v &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#4ADE80;font-weight:900;">→ v20.11.0 ✓</span></div>
+            <div><span style="color:#4ADE80;">$</span> python3 --version <span style="color:#4ADE80;font-weight:900;">→ Python 3.11.9 ✓</span></div>
+          </div>
+        </div>
+        <div id="d05b-c2" style="background:#161B22; border:2px solid #334155; border-radius:10px; padding:13px 15px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:18.5px; font-weight:900; color:#2EE59D;">③ 自动执行安装命令并落盘</span>
+            <span id="d05b-inst-st" class="mono" style="background:#1E293B; color:#38BDF8; padding:2px 8px; border-radius:5px; font-size:12px; font-weight:900;">RUNNING...</span>
+          </div>
+          <div class="mono" style="background:#090D16; border:1px solid #30363D; border-radius:7px; padding:9px 12px; margin-top:7px; font-size:14px;">
+            <div><span style="color:#38BDF8;">● Ran:</span> uipro init --ai antigravity</div>
+            <div style="margin-top:7px; height:16px; background:#1E293B; border-radius:4px; overflow:hidden;">
+              <div id="d05b-bar" style="height:100%; width:0%; background:linear-gradient(90deg,#10B981,#38BDF8);"></div>
+            </div>
+            <div id="d05b-done" style="color:#4ADE80; font-weight:900; margin-top:5px; opacity:0;">✓ Skill installed to ~/.agents/skills/ui-ux-pro-max/SKILL.md</div>
+          </div>
+        </div>
+      </div>
+      <div class="vsc-statusbar mono">
+        <div>● AI Agent Connected</div>
+        <div>Auto-Check · Auto-Install ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D05c (113.52 - 120.65): FULL 3D NO_CROSS + REAL GITHUB CODE DROPDOWN + WIN95 RED ALERT ==================== -->
+  <div class="scene" id="sc-d05c">
+    <!-- Left: REAL GitHub <> Code Dropdown Screenshot cropped cleanly onto Download ZIP! -->
+    <div id="d05c-menu" class="pc-win" style="top:102px; left:36px; width:435px; height:325px;">
+      <div class="pc-tb dark" style="height:34px;">
+        <div class="pc-title" style="font-size:14px;"><span>🐙</span><span>真实 GitHub &lt;&gt; Code 下拉菜单</span></div>
+      </div>
+      <div style="flex:1; background:#0D1117; position:relative; overflow:hidden;">
+        <img src="../03_视觉设计/real_captures/gh_code_dropdown.png"
+             style="position:absolute; top:-235px; left:-378px; width:1080px; max-width:none;" />
+        <!-- Flashing Red Forbidden Highlight Box directly over REAL Download ZIP row! -->
+        <div style="position:absolute; left:18px; top:246px; width:300px; height:32px; border:3px solid #EF4444; background:rgba(239,68,68,0.28); border-radius:6px; display:flex; align-items:center; justify-content:flex-end; padding-right:8px;">
+          <span style="background:#DC2626; color:#FFF; font-size:12.5px; font-weight:900; padding:1px 7px; border-radius:4px;">✗ 千万别点！</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Win95 Classic Red Critical Warning Dialog -->
+    <div id="d05c-warn" class="pc-win" style="top:138px; left:492px; width:552px;">
+      <div class="pc-tb red">
+        <div class="pc-title"><span>⛔</span><span>STOP! 90% 新手踩坑警告</span></div>
+        <div class="win-btns"><div class="w-btn close">×</div></div>
+      </div>
+      <div style="background:#FEF2F2; padding:18px 20px; display:flex; align-items:center; gap:16px;">
+        <div style="width:64px; height:64px; border-radius:50%; background:#DC2626; border:3px solid #0F172A; color:#FFF; font-size:36px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:3px 3px 0 #0F172A;">✕</div>
+        <div>
+          <div style="font-size:25px; font-weight:900; color:#991B1B; line-height:1.2;">Download ZIP ≠ 装好了！</div>
+          <div style="font-size:15px; font-weight:800; color:#7F1D1D; margin-top:6px;">那只是下了个压缩包到桌面，AI 根本读不到！</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D05d (120.65 - 138.49): REAL EXPLORER ZIP 404 vs SKILL TREE -> RED ERR! SELECT-COPY-AUTOFIX ==================== -->
+  <div class="scene" id="sc-d05d">
+    <div id="d05d-split" style="position:absolute; inset:0;">
+      <div class="pc-win" style="top:112px; left:26px; width:496px; height:760px;">
+        <div class="pc-tb red">
+          <div class="pc-title"><span>📁</span><span>C:\Users\Desktop — 错误示范</span></div>
+          <div class="win-btns"><div class="w-btn close">×</div></div>
+        </div>
+        <div style="background:#FFFFFF; flex:1; padding:18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="border:2.5px dashed #DC2626; background:#FEF2F2; border-radius:10px; padding:26px 18px; text-align:center;">
+            <div style="font-size:64px;">🗜</div>
+            <div class="mono" style="font-size:17px; font-weight:900; color:#991B1B; margin-top:8px;">ui-ux-pro-max-main.zip</div>
+            <div style="font-size:14px; color:#B91C1C; font-weight:700; margin-top:4px;">1.42 MB · 孤零零躺在桌面上</div>
+          </div>
+          <div style="background:#0F172A; border:2.5px solid #EF4444; border-radius:10px; padding:16px; color:#FCA5A5;">
+            <div class="mono" style="font-size:14px; font-weight:900; color:#EF4444;">[AI Agent Error 404]</div>
+            <div style="font-size:18px; font-weight:900; color:#FFFFFF; margin-top:6px;">✗ 找不到任何可用 Skill</div>
+            <div style="font-size:14px; color:#FCA5A5; margin-top:4px;">桌面压缩包不在 AI 读取路径内，完全无效！</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pc-win" style="top:112px; left:548px; width:506px; height:760px;">
+        <div class="pc-tb teal">
+          <div class="pc-title"><span>✅</span><span>Terminal + Skills 目录 — 正确安装</span></div>
+          <div class="win-btns"><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+        </div>
+        <div style="background:#0D1117; flex:1; padding:16px; display:flex; flex-direction:column; justify-content:space-between; color:#E6EDF3;">
+          <div class="mono" style="background:#010409; border:1.5px solid #30363D; border-radius:8px; padding:12px; font-size:14px; line-height:1.65;">
+            <div style="color:#8B949E;"># 照着 README 命令或让 AI 执行</div>
+            <div><span style="color:#4ADE80;">$</span> uipro init --ai antigravity</div>
+            <div style="margin-top:8px; height:14px; background:#1E293B; border-radius:4px; overflow:hidden;">
+              <div id="d05d-bar" style="height:100%; width:0%; background:#22C55E;"></div>
+            </div>
+          </div>
+          <div class="mono" style="background:#161B22; border:2px solid #22C55E; border-radius:10px; padding:14px; font-size:14.5px; line-height:1.75;">
+            <div style="color:#8B949E; font-size:12px; margin-bottom:4px;">LIVE DIRECTORY TREE</div>
+            <div>▾ 📁 ~/.agents/</div>
+            <div style="padding-left:18px;">▾ 📁 skills/</div>
+            <div style="padding-left:36px; color:#38BDF8;">▾ 📁 ui-ux-pro-max/</div>
+            <div id="d05d-skillfile" style="padding-left:54px; color:#4ADE80; font-weight:900; background:rgba(34,197,94,0.18); border-radius:4px;">◈ SKILL.md &nbsp;✓ 已落盘</div>
+          </div>
+          <div style="background:#052E16; border:2px solid #22C55E; border-radius:10px; padding:14px; text-align:center; font-size:19px; font-weight:900; color:#4ADE80;">
+            ✓ AI Agent 已自动识别并就绪！
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="d05d-err" style="position:absolute; inset:0; opacity:0;">
+      <div class="vsc-win" style="height:1095px;">
+        <div class="vsc-titlebar">
+          <div class="mac-dots"><div class="mdot" style="background:#EF4444;"></div><div class="mdot" style="background:#FACC15;"></div><div class="mdot" style="background:#22C55E;"></div></div>
+          <div class="vsc-search mono">🛠 Terminal_AutoFix.exe — 遇到红字报错别慌！</div>
+          <div class="mono" id="d05d-err-led" style="font-size:12px; color:#EF4444; font-weight:900;">● ERR DETECTED</div>
+        </div>
+        <div style="flex:1; background:#0D0E12; padding:20px 22px; display:flex; flex-direction:column; gap:16px;">
+          <div id="d05d-redbox" class="mono" style="background:#1F0D10; border:2.5px solid #EF4444; border-radius:10px; padding:16px 18px; font-size:15px; line-height:1.7; color:#FCA5A5;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span style="color:#EF4444; font-weight:900;">✕ 终端弹出红色报错：</span>
+              <span id="d05d-sel-badge" style="background:#2563EB; color:#FFF; padding:2px 10px; border-radius:5px; font-size:12.5px; font-weight:900; opacity:0;">已全选 Ctrl+C</span>
+            </div>
+            <div id="d05d-err-lines" style="padding:8px 10px; border-radius:6px;">
+              npm ERR! code EACCES<br/>
+              npm ERR! syscall mkdir ~/.agents/skills<br/>
+              ModuleNotFoundError: No module named 'yaml'<br/>
+              npm ERR! Exit status 1
+            </div>
+          </div>
+          <div id="d05d-send" style="display:flex; align-items:center; gap:14px; background:#1E293B; border:2px solid #38BDF8; border-radius:10px; padding:14px 18px;">
+            <div class="keycap">Ctrl+V</div>
+            <div style="font-size:18px; font-weight:900; color:#F8FAFC;">
+              整段报错红字直接甩回给 AI：<span style="color:#FACC15;">「帮我修一下这个报错！」</span>
+            </div>
+          </div>
+          <div id="d05d-fix" style="background:#052E16; border:2.5px solid #22C55E; border-radius:10px; padding:18px 20px;">
+            <div class="mono" style="font-size:15px; line-height:1.75; color:#BBF7D0;">
+              <div><span style="color:#4ADE80;">● Diagnosed:</span> Missing PyYAML &amp; directory permission</div>
+              <div><span style="color:#4ADE80;">● Auto-Ran:</span> pip install pyyaml &amp;&amp; mkdir -p ~/.agents/skills</div>
+              <div><span style="color:#4ADE80;">● Retrying:</span> uipro init --ai antigravity</div>
+            </div>
+            <div style="margin-top:12px; background:#16A34A; color:#FFFFFF; border-radius:8px; padding:12px 16px; font-size:22px; font-weight:900; text-align:center;">
+              ✓ Success! AI 已自动修好，你完全不用懂代码！
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D06a (138.49 - 147.25): SHOWSTOPPER REAL WEBSITE BEFORE vs AFTER LIVE PREVIEW SLIDER ==================== -->
+  <div class="scene" id="sc-d06a">
+    <div class="gh-browser" style="height:1100px; background:#0F172A;">
+      <div class="br-tabstrip">
+        <div class="br-tabs">
+          <div class="br-tab active"><span>✨</span><span>Live_Preview.exe — 装好 Skill 前后真实页面对比</span></div>
+        </div>
+        <div class="win-btns" style="padding-bottom:6px;"><div class="w-btn">_</div><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+      </div>
+      <div class="br-addrbar">
+        <div class="br-navbtns"><span>←</span><span>→</span><span>↻</span></div>
+        <div class="br-url mono"><span>⚡</span><span>localhost:3000/demo — 测试指令：「做一个 AI 创意工作室落地页」</span></div>
+      </div>
+      <div style="flex:1; position:relative; overflow:hidden; background:#FFFFFF;">
+        <!-- BEFORE: Plain Default AI HTML -->
+        <div style="position:absolute; inset:0; background:#F8FAFC; color:#111827; padding:26px 32px; font-family:SimSun, serif;">
+          <div style="display:inline-block; background:#64748B; color:#FFF; font-family:'Microsoft YaHei',sans-serif; font-size:15px; font-weight:900; padding:5px 14px; border-radius:6px; margin-bottom:20px;">BEFORE · 无 Skill 默认页面</div>
+          <div style="border:1px solid #CBD5E1; background:#FFFFFF; padding:20px; margin-bottom:20px;">
+            <div style="font-size:32px; font-weight:700; color:#1E293B;">欢迎来到 AI 创意工作室</div>
+            <div style="font-size:17px; color:#475569; margin-top:10px; line-height:1.6;">我们提供 AI 设计、视频制作和自动化开发服务。欢迎联系我们了解更多信息。</div>
+            <div style="margin-top:16px; display:inline-block; background:#3B82F6; color:#FFF; padding:8px 16px; font-size:15px; font-family:sans-serif;">立即开始</div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
+            <div style="border:1px solid #CBD5E1; background:#FFFFFF; padding:16px;">
+              <div style="font-size:19px; font-weight:700;">功能一：页面生成</div>
+              <div style="font-size:15px; color:#64748B; margin-top:6px;">支持快速生成网页代码，简单实用。</div>
+            </div>
+            <div style="border:1px solid #CBD5E1; background:#FFFFFF; padding:16px;">
+              <div style="font-size:19px; font-weight:700;">功能二：配色方案</div>
+              <div style="font-size:15px; color:#64748B; margin-top:6px;">提供基础颜色搭配和标准字体。</div>
+            </div>
+          </div>
+          <div style="border:1px solid #CBD5E1; background:#E2E8F0; height:210px; display:flex; align-items:center; justify-content:center; color:#64748B; font-size:18px; font-family:sans-serif;">[ 默认数据统计图占位区 ]</div>
+          <ul style="margin-top:20px; padding-left:22px; font-size:16px; color:#334155; line-height:1.9;">
+            <li>基础响应速度一般</li>
+            <li>默认白底黑字，缺乏视觉层级</li>
+            <li>按钮和卡片缺少光影与重点区分</li>
+          </ul>
+        </div>
+        <!-- AFTER: Modern Dark-Glass Bento SaaS Landing Page -->
+        <div id="d06a-after" style="position:absolute; inset:0; background:radial-gradient(circle at 22% 14%, #1E3A8A 0%, #090E1E 48%, #050812 100%); color:#F8FAFC; padding:22px 28px; clip-path:inset(0 50% 0 0);">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:rgba(255,255,255,0.06); border:1px solid rgba(148,163,184,0.22); border-radius:12px; margin-bottom:22px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#38BDF8,#818CF8); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:15px;">✦</div>
+              <span style="font-size:17px; font-weight:900; letter-spacing:0.5px;">NOVA STUDIO</span>
+            </div>
+            <div style="display:flex; gap:18px; font-size:13.5px; color:#CBD5E1; font-weight:700;"><span>产品能力</span><span>作品画廊</span><span>数据实测</span></div>
+            <div style="background:linear-gradient(90deg,#10B981,#06B6D4); color:#042F2E; padding:5px 14px; border-radius:999px; font-size:13px; font-weight:900;">✓ 已启用 ui-ux-pro-max</div>
+          </div>
+          <div style="margin-bottom:22px;">
+            <div class="mono" style="display:inline-block; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.45); color:#7DD3FC; padding:4px 12px; border-radius:999px; font-size:12.5px; font-weight:800; margin-bottom:10px;">AFTER · 开源 DESIGN SKILL 一键赋能</div>
+            <div style="font-size:44px; font-weight:900; line-height:1.15; letter-spacing:-0.5px; background:linear-gradient(90deg,#FFFFFF 0%,#93C5FD 55%,#2EE59D 100%); -webkit-background-clip:text; color:transparent;">下一代 AI 视觉创意工作台</div>
+            <div style="font-size:16.5px; color:#94A3B8; margin-top:8px; max-width:720px; line-height:1.55;">自动应用高对比光影层级、Bento 信息架构与实时数据可视化，让每一屏都达到旗舰级产品质感。</div>
+            <div style="display:flex; gap:12px; margin-top:16px;">
+              <div style="background:linear-gradient(135deg,#3B82F6,#06B6D4); color:#FFF; padding:10px 24px; border-radius:10px; font-size:16px; font-weight:900; box-shadow:0 8px 24px rgba(56,189,248,0.4);">立即体验 Pro 版 →</div>
+              <div style="background:rgba(255,255,255,0.06); border:1.5px solid rgba(148,163,184,0.35); color:#E2E8F0; padding:10px 20px; border-radius:10px; font-size:16px; font-weight:800;">查看实时案例</div>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px;">
+            <div style="background:rgba(30,41,59,0.72); border:1.5px solid rgba(56,189,248,0.35); border-radius:14px; padding:16px;">
+              <div style="font-size:13px; color:#94A3B8; font-weight:700;">视觉质感评分</div>
+              <div class="mono" style="font-size:36px; font-weight:900; color:#38BDF8; margin-top:4px;">98.4%</div>
+              <div style="font-size:12px; color:#4ADE80; font-weight:800; margin-top:2px;">▲ 专业排版与配色层级</div>
+            </div>
+            <div style="background:rgba(30,41,59,0.72); border:1.5px solid rgba(46,229,157,0.35); border-radius:14px; padding:16px;">
+              <div style="font-size:13px; color:#94A3B8; font-weight:700;">零基础上手耗时</div>
+              <div class="mono" style="font-size:36px; font-weight:900; color:#2EE59D; margin-top:4px;">3 min</div>
+              <div style="font-size:12px; color:#7DD3FC; font-weight:800; margin-top:2px;">⚡ AI Agent 全自动安装</div>
+            </div>
+            <div style="background:rgba(30,41,59,0.72); border:1.5px solid rgba(250,204,21,0.35); border-radius:14px; padding:16px;">
+              <div style="font-size:13px; color:#94A3B8; font-weight:700;">内置专业设计规则</div>
+              <div class="mono" style="font-size:36px; font-weight:900; color:#FACC15; margin-top:4px;">194+</div>
+              <div style="font-size:12px; color:#FDE68A; font-weight:800; margin-top:2px;">★ MIT 开源免费商用</div>
+            </div>
+          </div>
+          <div style="background:rgba(15,23,42,0.82); border:1.5px solid rgba(99,102,241,0.45); border-radius:14px; padding:16px 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div style="font-size:16px; font-weight:900; color:#E2E8F0;">实时渲染帧率 &amp; 视觉层级曲线</div>
+              <span class="mono" style="color:#4ADE80; font-size:13px; font-weight:900;">SCORE 98/100 · LIVE</span>
+            </div>
+            <svg width="100%" height="155" viewBox="0 0 880 155" fill="none">
+              <defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.0"/></linearGradient></defs>
+              <line x1="0" y1="35" x2="880" y2="35" stroke="rgba(148,163,184,0.16)" stroke-dasharray="5 5"/>
+              <line x1="0" y1="85" x2="880" y2="85" stroke="rgba(148,163,184,0.16)" stroke-dasharray="5 5"/>
+              <line x1="0" y1="135" x2="880" y2="135" stroke="rgba(148,163,184,0.16)" stroke-dasharray="5 5"/>
+              <path d="M10,130 C110,122 180,96 290,82 C390,69 470,42 580,32 C690,22 770,18 870,12 L870,150 L10,150 Z" fill="url(#gArea)"/>
+              <path d="M10,130 C110,122 180,96 290,82 C390,69 470,42 580,32 C690,22 770,18 870,12" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="290" cy="82" r="6" fill="#FACC15" stroke="#0F172A" stroke-width="2"/>
+              <circle cx="580" cy="32" r="6" fill="#2EE59D" stroke="#0F172A" stroke-width="2"/>
+              <circle cx="870" cy="12" r="7" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2.5"/>
+            </svg>
+          </div>
+        </div>
+        <div id="d06a-bar" style="position:absolute; top:0; bottom:0; left:50%; width:5px; background:#FACC15; box-shadow:0 0 22px rgba(250,204,21,0.9); z-index:20;">
+          <div style="position:absolute; top:42%; left:-25px; width:54px; height:54px; border-radius:50%; background:linear-gradient(180deg,#FDE047,#F59E0B); border:3px solid #0F172A; box-shadow:0 6px 18px rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; color:#0F172A; font-size:20px; font-weight:900;">⇄</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D06b (147.25 - 157.75): RETRO WIN95 5_Step_Checklist.exe ==================== -->
+  <div class="scene" id="sc-d06b">
+    <div class="pc-win" style="top:106px; left:36px; width:1008px; height:810px;">
+      <div class="pc-tb">
+        <div class="pc-title"><span>📋</span><span>5_Step_Checklist.exe — GitHub 开源万能五步心法</span></div>
+        <div class="win-btns"><div class="w-btn">_</div><div class="w-btn">□</div><div class="w-btn close">×</div></div>
+      </div>
+      <div style="background:#0F172A; flex:1; padding:22px 24px; display:flex; flex-direction:column; justify-content:space-between;">
+        <div id="d06b-list" style="display:flex; flex-direction:column; gap:13px;"></div>
+        <div style="background:#1E293B; border:2px solid #FACC15; border-radius:10px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:19px; font-weight:900; color:#FACC15;">📸 建议现在截图收藏！3 分钟搞定任何 GitHub 神器</span>
+          <span class="mono" style="color:#4ADE80; font-size:14px; font-weight:900;">5/5 READY</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== D06c (157.75 - 169.40): FULL 3D WAVE + REAL GITHUB TRENDING PREVIEW WINDOW ==================== -->
+  <div class="scene" id="sc-d06c">
+    <div id="d06c-win" class="pc-win" style="top:102px; left:58px; width:964px;">
+      <div class="pc-tb">
+        <div class="pc-title"><span>🧭</span><span>Next_Episode.exe — 下期预告：真实 GitHub Trending 淘金</span></div>
+        <div class="win-btns"><div class="w-btn">_</div><div class="w-btn close">×</div></div>
+      </div>
+      <div style="background:#0D1117; padding:12px 16px; display:flex; align-items:center; gap:16px; color:#F8FAFC;">
+        <div style="width:270px; height:128px; border-radius:8px; overflow:hidden; border:2px solid #58A6FF; flex-shrink:0; position:relative;">
+          <img src="../03_视觉设计/real_captures/gh_trending.png" style="position:absolute; top:-165px; left:-32px; width:340px; max-width:none;" />
+        </div>
+        <div style="flex:1;">
+          <div style="background:#F59E0B; color:#0F172A; display:inline-block; padding:2px 9px; border-radius:4px; font-size:13px; font-weight:900; margin-bottom:6px;">🔥 下期实操 · GITHUB TRENDING</div>
+          <div style="font-size:22px; font-weight:900; line-height:1.3;">教你亲手挖出免费又好用的神仙开源项目！</div>
+        </div>
+        <div style="background:linear-gradient(180deg,#FDE047,#F59E0B); color:#0F172A; border:2.5px solid #0F172A; box-shadow:3px 3px 0 #0F172A; border-radius:10px; padding:12px 16px; font-size:19px; font-weight:900; flex-shrink:0;">
+          👍 点赞 · ⭐ 收藏
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANIMATED OS MOUSE CURSOR + CLICK RING -->
+  <div id="sim-cursor-wrap">
+    <div id="sim-click-ring"></div>
+    <svg width="34" height="40" viewBox="0 0 34 40" fill="none">
+      <path d="M3 2L3 33L11 25L17 37L22 34L16 22L28 22L3 2Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- SOFT TRANSITION VEIL (ZERO HARD CUTS!) -->
+  <div id="trans-veil"></div>
+
+  <!-- PERSISTENT SUBTITLE CAPSULE -->
+  <div id="sub-wrap"><div id="sub-text"></div></div>
+
+  <!-- PERSISTENT WIN95 TASKBAR -->
+  <div id="taskbar">
+    <div class="start-btn">⊞ AI 提效</div>
+    <div class="task-tabs">
+      <div class="task-tab" id="tt-0">• 痛点</div>
+      <div class="task-tab" id="tt-1">• 概念</div>
+      <div class="task-tab" id="tt-2">• Skill</div>
+      <div class="task-tab" id="tt-3">• 看页面</div>
+      <div class="task-tab" id="tt-4">• AI避坑</div>
+      <div class="task-tab" id="tt-5">• 五步心法</div>
+    </div>
+    <div class="clock-pill mono" id="clock-txt">00:00</div>
+  </div>
+</div>
+
+<script>
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = t => { const x = clamp(t); return 1 - Math.pow(1 - x, 3); };
+const easeInOut = t => { const x = clamp(t); return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2; };
+const springOut = t => {
+  const x = clamp(t);
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  return 1 - Math.exp(-7 * x) * Math.cos(10 * x);
+};
+
+// Populate Win95 Progress Blocks (D02)
+document.getElementById("d02-pblocks").innerHTML = Array.from({length: 22}, (_, i) =>
+  `<div id="d02-pb-${i}" style="flex:1; height:100%; background:#1D4ED8; opacity:0.08;"></div>`
+).join("");
+
+// Populate Retro 5-Step Checklist (D06b)
+const FIVE_STEPS = [
+  ["🔍", "一看 About 简介", "10 秒确认干嘛用、支持哪些 AI 工具、什么开源协议"],
+  ["📖", "二扫 README 说明", "跳过废话，直奔功能、环境要求（Node/Python）与安装命令"],
+  ["🤖", "三让 AI 查环境", "英文看不懂别硬啃，链接或 README 直接甩给 AI Agent"],
+  ["⛔", "四按命令装别瞎下 ZIP", "Download ZIP 只是源码压缩包，报错红字直接复制给 AI 修"],
+  ["✨", "五跑个小任务验效果", "随便丢个小需求测试一下，排版配色质感立竿见影"],
+];
+document.getElementById("d06b-list").innerHTML = FIVE_STEPS.map((s, i) =>
+  `<div id="d06b-row-${i}" style="display:flex; align-items:center; gap:18px; padding:16px 20px; border-radius:11px; background:#1E293B; border:2.5px solid #334155;">
+    <div id="d06b-chk-${i}" style="width:44px; height:44px; border-radius:8px; background:#0F172A; border:2.5px solid #475569; color:#475569; font-size:24px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0;">☐</div>
+    <div style="font-size:26px; flex-shrink:0;">${s[0]}</div>
+    <div>
+      <div style="font-size:23px; font-weight:900; color:#F8FAFC;">${s[1]}</div>
+      <div style="font-size:15.5px; color:#94A3B8; font-weight:700; margin-top:3px;">${s[2]}</div>
+    </div>
+  </div>`
+).join("");
+
+const FULL_3D_WINDOWS = [
+  [0.000,   4.271],
+  [9.686,   17.204],
+  [42.955,  48.530],
+  [91.182,  104.226],
+  [113.517, 120.653],
+  [157.752, 170.000],
+];
+const TRANS_POINTS = [4.271, 9.686, 17.204, 42.955, 48.530, 59.161, 91.182, 104.226, 113.517, 120.653, 130.608, 138.485, 147.250, 157.752];
+
+const KEYWORDS_Y = ["GitHub", "开源", "LICENSE", "Skill", "SKILL.md", "About", "README", "AI Agent", "Download ZIP", "Node 18", "Python", "五步", "三分钟", "红色报错"];
+const KEYWORDS_G = ["MIT", "免费", "商用", "自动修复"];
+function formatSub(txt) {
+  let out = txt;
+  for (const kw of KEYWORDS_Y) out = out.split(kw).join(`<span class="kw-hi">${kw}</span>`);
+  for (const kw of KEYWORDS_G) out = out.split(kw).join(`<span class="kw-hi2">${kw}</span>`);
+  return out;
+}
+
+function setScene(id) {
+  document.querySelectorAll(".scene").forEach(el => el.classList.toggle("show", el.id === id));
+}
+function setCursor(show, x = 0, y = 0, clickP = 0) {
+  const w = document.getElementById("sim-cursor-wrap");
+  const r = document.getElementById("sim-click-ring");
+  w.style.opacity = show ? "1" : "0";
+  if (show) {
+    w.style.transform = `translate(${x}px, ${y}px)`;
+    if (clickP > 0 && clickP < 1) {
+      r.style.opacity = (1 - clickP).toFixed(3);
+      r.style.transform = `scale(${0.4 + 1.5 * clickP})`;
+    } else {
+      r.style.opacity = "0";
+    }
+  }
+}
+
+window.TIMECODES = null;
+
+window.seekTo = function(t) {
+  const tc = window.TIMECODES;
+  const sentences = tc ? tc.sentences : [];
+
+  // 1. Chapter & Subtitle
+  let ch = "D01";
+  let subHtml = "";
+  for (const s of sentences) {
+    if (t >= s.start - 0.05 && t < s.next_start) {
+      ch = s.chapter;
+      if (t <= s.end + 0.12) subHtml = formatSub(s.text);
+      break;
+    }
+  }
+  if (t >= 169.0) ch = "D06";
+
+  const subWrap = document.getElementById("sub-wrap");
+  const subText = document.getElementById("sub-text");
+  subWrap.style.opacity = subHtml ? "1" : "0";
+  if (subHtml) subText.innerHTML = subHtml;
+
+  // 2. Retro Menubar + Win95 Taskbar + Clock
+  const order = ["D01","D02","D03","D04","D05","D06"];
+  const ci = order.indexOf(ch);
+  for (let i = 0; i < 6; i++) {
+    const mi = document.getElementById(`mi-${i}`);
+    mi.classList.toggle("active", i === ci);
+    mi.classList.toggle("done", i < ci);
+    document.getElementById(`tt-${i}`).classList.toggle("active", i === ci);
+  }
+  const mm = String(Math.floor(t / 60)).padStart(2, "0");
+  const ss = String(Math.floor(t % 60)).padStart(2, "0");
+  document.getElementById("clock-txt").textContent = `${mm}:${ss}`;
+
+  let led = "FEED // DISCOVER", sNum = "1", sTxt = "发现 GitHub 开源 AI 神器";
+  if (t < 4.271)        { led = "FEED // DISCOVER"; sNum = "1"; sTxt = "点击推荐链接 · 打开真实 GitHub 仓库"; }
+  else if (t < 9.686)   { led = "WEB // GITHUB";    sNum = "1"; sTxt = "真实 GitHub 页面 · 满屏英文文件夹"; }
+  else if (t < 17.204)  { led = "OS // 3-MIN PLAN"; sNum = "1"; sTxt = "三分钟搞懂 GitHub · 开源 · Skill"; }
+  else if (t < 28.420)  { led = "VAULT // REPO";    sNum = "2"; sTxt = "解剖真实仓库：代码 · 脚本 · 说明"; }
+  else if (t < 42.955)  { led = "DOC // LICENSE";   sNum = "2"; sTxt = "实操查看真实 LICENSE 页 · MIT 协议"; }
+  else if (t < 48.530)  { led = "IDE // SKILL.MD";  sNum = "3"; sTxt = "什么是 Skill：真实 SKILL.md 说明书"; }
+  else if (t < 59.161)  { led = "IDE // VS CODE";   sNum = "3"; sTxt = "把专业流程封装进 SKILL.md 插入 AI"; }
+  else if (t < 65.715)  { led = "WEB // GITHUB";    sNum = "4"; sTxt = "打开陌生仓库：先压暗文件树，只看两块"; }
+  else if (t < 77.810)  { led = "ZOOM // ABOUT";    sNum = "4"; sTxt = "第一块：推镜看真实右上角 About"; }
+  else if (t < 91.182)  { led = "SCROLL // README"; sNum = "4"; sTxt = "第二块：下滑真实 README 精准找三件套"; }
+  else if (t < 104.226) { led = "HACK // AI AGENT"; sNum = "5"; sTxt = "看不懂英文？链接直接甩给 AI Agent"; }
+  else if (t < 113.517) { led = "CLI // AUTO-EXEC"; sNum = "5"; sTxt = "复制真实安装段 · AI 自动查环境并安装"; }
+  else if (t < 120.653) { led = "WARN // NO ZIP";   sNum = "5"; sTxt = "避坑警告：Download ZIP ≠ 安装完成！"; }
+  else if (t < 130.608) { led = "SPLIT // SKILLS";  sNum = "5"; sTxt = "对比实演：桌面压缩包 404 vs 正确落盘"; }
+  else if (t < 138.485) { led = "CLI // AUTO-FIX";  sNum = "5"; sTxt = "遇到红字报错？复制甩回 AI 自动修复"; }
+  else if (t < 147.250) { led = "LIVE // PREVIEW";  sNum = "6"; sTxt = "前后真实页面对比：套用 Skill 质感起飞"; }
+  else if (t < 157.752) { led = "SAVE // 5-STEP";   sNum = "6"; sTxt = "万能五步心法速查 · 建议截图收藏"; }
+  else                  { led = "NEXT // TRENDING"; sNum = "6"; sTxt = "下期预告：带你去 GitHub Trending 淘金"; }
+  document.getElementById("led-txt").textContent = led;
+  document.getElementById("step-num").textContent = sNum;
+  document.getElementById("step-txt").textContent = sTxt;
+
+  // 3. Toggle 2D Retro Desktop vs Transparent 3D Studio
+  const isFull3D = FULL_3D_WINDOWS.some(([a, b]) => t >= a && t < b);
+  document.getElementById("bg-2d").style.opacity = isFull3D ? "0" : "1";
+  document.getElementById("bg-grid").style.transform = `translate(${Math.sin(t * 0.7) * 24}px, ${-(t * 22) % 40}px)`;
+
+  // 4. Smooth Dissolve Bridge
+  let veil = 0;
+  for (const tp of TRANS_POINTS) {
+    const d = Math.abs(t - tp);
+    if (d < 0.24) veil = Math.max(veil, Math.pow(1 - d / 0.24, 1.35) * 0.96);
+  }
+  document.getElementById("trans-veil").style.opacity = veil.toFixed(3);
+  setCursor(false);
+
+  // ==================== D01a (0.00 - 4.27) ====================
+  if (t < 4.271) {
+    setScene("sc-d01a");
+    const p = springOut((t - 0.30) / 0.65);
+    const w = document.getElementById("d01a-win");
+    w.style.opacity = clamp((t - 0.20) / 0.28);
+    w.style.transform = `translateY(${(1 - p) * -65 + Math.sin(t * 2.5) * 4}px) scale(${0.90 + 0.10 * p})`;
+    if (t > 1.3) {
+      const mp = easeInOut((t - 1.3) / 1.7);
+      const cp = t > 3.1 ? clamp((t - 3.1) / 0.55) : 0;
+      setCursor(true, 820 - mp * 340, 355 - mp * 140, cp);
+      document.getElementById("d01a-link").style.background = t > 3.0 ? "rgba(56,189,248,0.22)" : "transparent";
+    }
+  }
+  // ==================== D01b (4.27 - 9.69) ====================
+  else if (t < 9.686) {
+    setScene("sc-d01b");
+    const lt = t - 4.271;
+    const br = document.getElementById("d01b-browser");
+    const shake = lt > 2.3 ? Math.sin(lt * 20) * 3.5 * clamp(1 - (lt - 2.3) / 1.8) : 0;
+    br.style.transform = `translate(${shake}px, ${(1 - easeOut(lt / 0.4)) * 42}px)`;
+    document.getElementById("d01b-img").style.transform = `scale(${1.0 + 0.10 * easeOut(lt / 4.8)})`;
+    const pop = (id, dt) => {
+      const el = document.getElementById(id);
+      const p = springOut((lt - dt) / 0.45);
+      el.style.opacity = clamp((lt - dt) / 0.2);
+      el.style.transform = `scale(${0.6 + 0.4 * p}) rotate(${Math.sin(lt * 5 + dt) * 2}deg)`;
+    };
+    pop("d01b-q1", 0.9); pop("d01b-q2", 1.7); pop("d01b-q3", 2.4);
+    const al = document.getElementById("d01b-alert");
+    const ap = springOut((lt - 2.7) / 0.5);
+    al.style.opacity = clamp((lt - 2.6) / 0.25);
+    al.style.transform = `scale(${0.75 + 0.25 * ap})`;
+    setCursor(true, 460 + Math.sin(lt * 3.6) * 280, 460 + Math.cos(lt * 2.8) * 210, 0);
+  }
+  // ==================== D01c (9.69 - 17.20) ====================
+  else if (t < 17.204) {
+    setScene("sc-d01c");
+    const lt = t - 9.686;
+    const w = document.getElementById("d01c-win");
+    const p = springOut(lt / 0.65);
+    w.style.opacity = clamp(lt / 0.3);
+    w.style.transform = `translateY(${(1 - p) * -50 + Math.sin(lt * 2.2) * 3}px)`;
+    [1.4, 2.0, 2.6].forEach((dt, i) => {
+      const el = document.getElementById(`d01c-p${i}`);
+      const q = springOut((lt - dt) / 0.55);
+      el.style.opacity = clamp((lt - dt) / 0.25);
+      el.style.transform = `translateY(${(1 - q) * 26}px) scale(${0.85 + 0.15 * q})`;
+    });
+  }
+  // ==================== D02 (17.20 - 42.96) ====================
+  else if (t < 42.955) {
+    setScene("sc-d02");
+    const lt = t - 17.204;
+    const phA = document.getElementById("d02-phaseA");
+    const phB = document.getElementById("d02-phaseB");
+    if (lt < 11.22) {
+      phA.style.opacity = "1"; phB.style.opacity = "0";
+      // Continuous pan from left real GitHub file tree -> right Win95 Vault as files sync
+      const panP = easeInOut(lt / 10.8);
+      const sA = 1.04 - 0.02 * Math.sin(panP * Math.PI);
+      const txA = 24 - 48 * panP;
+      const tyA = 14 - 28 * panP;
+      phA.style.transform = `scale(${sA.toFixed(3)}) translate(${txA.toFixed(1)}px, ${tyA.toFixed(1)}px)`;
+      const tStamps = [2.6, 5.0, 7.4];
+      tStamps.forEach((ts, i) => {
+        const done = lt > ts;
+        document.getElementById(`d02-hl${i}`).style.opacity = done ? "1" : "0.18";
+        const slot = document.getElementById(`d02-slot${i}`);
+        const st = document.getElementById(`d02-st${i}`);
+        slot.style.borderColor = done ? "#22C55E" : "#334155";
+        slot.style.background = done ? "#052E16" : "#1E293B";
+        st.textContent = done ? "✓ SYNCED" : "WAITING";
+        st.style.color = done ? "#4ADE80" : "#64748B";
+      });
+      const prog = easeInOut((lt - 1.2) / 8.8);
+      document.getElementById("d02-pct").textContent = `${Math.round(prog * 100)}%`;
+      for (let i = 0; i < 22; i++) {
+        document.getElementById(`d02-pb-${i}`).style.opacity = (i / 22 < prog) ? "1" : "0.10";
+      }
+      // Animated cursor gliding across from real folders to Vault slots
+      setCursor(true, 260 + panP * 460, 420 + Math.sin(lt * 1.4) * 140, 0);
+    } else {
+      const bt = lt - 11.22;
+      const mix = easeInOut(bt / 0.55);
+      phA.style.opacity = (1 - mix).toFixed(3);
+      phB.style.opacity = mix.toFixed(3);
+      // Continuous smooth dolly & vertical pan across real LICENSE -> Permissions -> MIT Stamp -> Copyright
+      const pB = clamp(bt / 14.2);
+      const sB = 1.00 + 0.04 * Math.sin(pB * Math.PI * 0.85);
+      const txB = -14 * Math.sin(pB * Math.PI);
+      const tyB = 14 - 30 * easeInOut(pB);
+      phB.style.transform = `scale(${sB.toFixed(3)}) translate(${txB.toFixed(1)}px, ${tyB.toFixed(1)}px)`;
+      document.getElementById("d02-inspector").style.transform = `translateX(${(1 - easeOut((bt - 0.25) / 0.65)) * 410}px)`;
+      document.getElementById("d02-lic-permbox").style.opacity = clamp((bt - 1.4) / 0.5);
+      [["d02-chk0", 2.8], ["d02-chk1", 4.8], ["d02-chk2", 6.6]].forEach(([cid, dt]) => {
+        const c = document.getElementById(cid);
+        const cp = springOut((bt - dt) / 0.45);
+        c.style.opacity = (0.35 + 0.65 * clamp((bt - dt) / 0.25)).toFixed(3);
+        c.style.transform = `scale(${0.92 + 0.08 * cp})`;
+      });
+      const stEl = document.getElementById("d02-stamp");
+      const mn = document.getElementById("d02-mit-note");
+      if (bt > 8.2) {
+        const sp = springOut((bt - 8.2) / 0.42);
+        const slamShake = bt < 8.7 ? Math.sin((bt - 8.2) * 45) * 5 * (1 - (bt - 8.2) / 0.5) : 0;
+        const floatRot = -10 + Math.sin((bt - 8.2) * 2.2) * 1.4;
+        stEl.style.opacity = "1";
+        stEl.style.transform = `translate(${slamShake}px, ${slamShake * 0.6}px) rotate(${floatRot.toFixed(2)}deg) scale(${2.1 - 1.1 * sp})`;
+        document.getElementById("d02-lic-crbox").style.opacity = "1";
+        mn.style.opacity = clamp((bt - 8.9) / 0.35);
+      } else {
+        stEl.style.opacity = "0";
+        document.getElementById("d02-lic-crbox").style.opacity = "0";
+        mn.style.opacity = "0.25";
+      }
+      setCursor(true, 500 + Math.sin(bt * 0.9) * 210, 310 + pB * 360, 0);
+    }
+  }
+  // ==================== D03a (42.96 - 48.53) ====================
+  else if (t < 48.530) {
+    setScene("sc-d03a");
+    const lt = t - 42.955;
+    const p = springOut(lt / 0.6);
+    const w = document.getElementById("d03a-win");
+    w.style.opacity = clamp(lt / 0.3);
+    w.style.transform = `translateY(${(1 - p) * -45 + Math.sin(lt * 2.5) * 4}px)`;
+  }
+  // ==================== D03b (48.53 - 59.16) ====================
+  else if (t < 59.161) {
+    setScene("sc-d03b");
+    const lt = t - 48.530;
+    // Keep outer VS Code window cleanly inside viewport (no edge clipping!) while smoothly panning inner panes
+    const p3 = easeInOut(lt / 10.2);
+    const s3 = 1.00 + 0.032 * Math.sin(p3 * Math.PI);
+    const ty3 = 16 - 32 * p3;
+    document.getElementById("sc-d03b").style.transform = `scale(${s3.toFixed(3)}) translateY(${ty3.toFixed(1)}px)`;
+    const oldBox = document.getElementById("d03b-old");
+    const fadeOut = easeInOut((lt - 2.2) / 1.4);
+    oldBox.style.opacity = (1 - 0.92 * fadeOut).toFixed(3);
+    oldBox.style.transform = `translateY(${-28 * fadeOut}px) scale(${1 - 0.12 * fadeOut})`;
+    [2.4, 3.3, 4.2, 5.1].forEach((dt, i) => {
+      const m = document.getElementById(`d03b-m${i}`);
+      const p = springOut((lt - dt) / 0.45);
+      m.style.opacity = clamp((lt - dt) / 0.25);
+      m.style.transform = `translateY(${(1 - p) * 24}px) scale(${0.88 + 0.12 * p})`;
+    });
+    const cart = document.getElementById("d03b-cart");
+    const dock = springOut((lt - 5.6) / 0.65);
+    cart.style.opacity = clamp((lt - 5.4) / 0.35);
+    cart.style.transform = `translateY(${(1 - dock) * 22}px) scale(${0.92 + 0.08 * dock})`;
+    const bd = document.getElementById("d03b-badge");
+    bd.textContent = lt > 7.2 ? "● SKILL ACTIVE ✓" : "● LOADING SKILL...";
+    bd.style.color = lt > 7.2 ? "#4ADE80" : "#38BDF8";
+    [6.0, 6.8, 7.5, 8.1].forEach((dt, i) => {
+      document.getElementById(`d03b-log${i}`).style.opacity = clamp((lt - dt) / 0.25);
+    });
+    setCursor(true, 340 + p3 * 360, 260 + p3 * 520, 0);
+  }
+  // ==================== D04 (59.16 - 91.18): REAL GITHUB -> ZOOM REAL ABOUT -> CONTINUOUS SCROLL REAL README! ====================
+  else if (t < 91.182) {
+    setScene("sc-d04");
+    const lt = t - 59.161;
+    const viewA = document.getElementById("d04-viewA");
+    const viewB = document.getElementById("d04-viewB");
+    const dim = document.getElementById("d04-dim");
+    const badTab = document.getElementById("d04-badtab");
+    badTab.style.opacity = "1"; badTab.style.transform = "none";
+
+    if (lt < 18.65) {
+      viewA.style.opacity = "1"; viewB.style.opacity = "0";
+      if (lt < 6.55) {
+        dim.style.opacity = easeInOut((lt - 2.0) / 0.85).toFixed(3);
+        document.getElementById("d04-ab-frame").style.opacity = easeInOut((lt - 2.8) / 0.65).toFixed(3);
+        ["d04-ab0","d04-ab1","d04-ab2"].forEach(id => { document.getElementById(id).style.opacity = "0"; });
+        const p4a = lt / 6.55;
+        viewA.style.transform = `scale(${(0.98 + 0.14 * easeInOut(p4a)).toFixed(3)}) translate(${(-32 * p4a).toFixed(1)}px, ${(16 - 32 * p4a).toFixed(1)}px)`;
+        setCursor(true, 760 - easeInOut(lt / 4.8) * 500, 380 + Math.sin(lt * 2.1) * 90, 0);
+      } else {
+        dim.style.opacity = "1";
+        document.getElementById("d04-ab-frame").style.opacity = "1";
+        const zt = lt - 6.55;
+        const zIn = easeInOut(zt / 0.95);
+        const zOut = easeInOut((zt - 9.4) / 2.2);
+        const z = 1.12 + 0.84 * zIn - 0.42 * zOut;
+        const tx = -82 * zIn + 38 * zOut;
+        // Continuous smooth vertical tracking down About (Bio -> Topics -> MIT License & Stars)!
+        const ty = 22 * zIn - 118 * clamp(zt / 11.2);
+        viewA.style.transform = `scale(${z.toFixed(3)}) translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px)`;
+        document.getElementById("d04-ab0").style.opacity = clamp((zt - 2.2) / 0.35);
+        document.getElementById("d04-ab1").style.opacity = clamp((zt - 4.4) / 0.35);
+        document.getElementById("d04-ab2").style.opacity = clamp((zt - 6.3) / 0.35);
+        if (zt > 8.4) {
+          const mp = easeInOut((zt - 8.4) / 1.4);
+          setCursor(true, 640 - mp * 210, 300 - mp * 180, zt > 9.9 ? clamp((zt - 9.9) / 0.5) : 0);
+          if (zt > 10.1) {
+            const cp = easeOut((zt - 10.1) / 0.35);
+            badTab.style.opacity = (1 - cp).toFixed(3);
+            badTab.style.transform = `translateY(${-12 * cp}px) scale(${1 - 0.3 * cp})`;
+          }
+        }
+      }
+    } else {
+      const rt = lt - 18.65;
+      const mix = easeInOut(rt / 0.5);
+      viewA.style.opacity = (1 - mix).toFixed(3);
+      viewB.style.opacity = mix.toFixed(3);
+      // Continuous silky non-stop vertical scroll (linear base drift + smooth section transitions so ZERO motionless gaps!)
+      const sy = -38 * rt - 380 * easeInOut((rt - 3.2) / 2.4) - 340 * easeInOut((rt - 7.4) / 2.6);
+      const rsc = 1.0 + 0.08 * clamp(rt / 13.0);
+      document.getElementById("d04-rm-stack").style.transform = `scale(${rsc.toFixed(3)}) translateY(${sy.toFixed(1)}px)`;
+      [["d04-bm0", 0.5], ["d04-bm1", 4.6], ["d04-bm2", 8.8]].forEach(([id, dt]) => {
+        const el = document.getElementById(id);
+        const p = springOut((rt - dt) / 0.45);
+        el.style.opacity = clamp((rt - dt) / 0.25);
+        el.style.transform = `translateX(${(1 - p) * 60}px)`;
+      });
+    }
+  }
+  // ==================== D05a (91.18 - 104.23) ====================
+  else if (t < 104.226) {
+    setScene("sc-d05a");
+    const lt = t - 91.182;
+    const p = springOut((lt - 1.0) / 0.65);
+    const w = document.getElementById("d05a-win");
+    w.style.opacity = clamp((lt - 0.8) / 0.35);
+    w.style.transform = `translateY(${(1 - p) * -50 + Math.sin(lt * 2.2) * 3}px)`;
+  }
+  // ==================== D05b (104.23 - 113.52) ====================
+  else if (t < 113.517) {
+    setScene("sc-d05b");
+    const lt = t - 104.226;
+    // Gentle viewport-safe camera motion keeping outer window chrome intact
+    const p5b = clamp(lt / 9.2);
+    const s5b = 1.00 + 0.035 * Math.sin(p5b * Math.PI);
+    const ty5b = 18 - 34 * easeInOut(p5b);
+    document.getElementById("sc-d05b").style.transform = `scale(${s5b.toFixed(3)}) translateY(${ty5b.toFixed(1)}px)`;
+    const kc = document.getElementById("d05b-kc");
+    kc.style.transform = `scale(${1 + 0.08 * Math.sin(lt * 6)})`;
+    document.getElementById("d05b-sel").style.opacity = (0.55 + 0.45 * clamp(lt / 0.8)).toFixed(3);
+    [0.4, 2.8, 5.2].forEach((dt, i) => {
+      const c = document.getElementById(`d05b-c${i}`);
+      const p = springOut((lt - dt) / 0.5);
+      c.style.opacity = clamp((lt - dt) / 0.25);
+      c.style.transform = `translateY(${(1 - p) * 26}px)`;
+      c.style.borderColor = lt > dt + 0.3 ? (i === 0 ? "#60A5FA" : i === 1 ? "#FACC15" : "#2EE59D") : "#334155";
+    });
+    const bp = easeInOut((lt - 5.4) / 3.4);
+    document.getElementById("d05b-bar").style.width = `${Math.round(bp * 100)}%`;
+    const done = bp > 0.94;
+    document.getElementById("d05b-done").style.opacity = done ? "1" : "0";
+    const st = document.getElementById("d05b-inst-st");
+    st.textContent = done ? "✓ INSTALLED" : `INSTALLING ${Math.round(bp * 100)}%`;
+    st.style.color = done ? "#4ADE80" : "#38BDF8";
+    setCursor(true, 420 + Math.sin(lt * 1.1) * 180, 190 + p5b * 520, 0);
+  }
+  // ==================== D05c (113.52 - 120.65) ====================
+  else if (t < 120.653) {
+    setScene("sc-d05c");
+    const lt = t - 113.517;
+    const m = document.getElementById("d05c-menu");
+    const w = document.getElementById("d05c-warn");
+    m.style.opacity = clamp(lt / 0.3);
+    m.style.transform = `translateY(${(1 - easeOut(lt / 0.45)) * -30}px)`;
+    const wp = springOut((lt - 1.9) / 0.45);
+    const shake = (lt > 1.9 && lt < 2.6) ? Math.sin((lt - 1.9) * 42) * 6 * (1 - (lt - 1.9) / 0.7) : 0;
+    w.style.opacity = clamp((lt - 1.8) / 0.2);
+    w.style.transform = `translate(${shake}px, 0px) scale(${0.75 + 0.25 * wp})`;
+    if (lt > 0.5 && lt < 2.4) {
+      const cp = easeInOut((lt - 0.5) / 1.2);
+      setCursor(true, 175 + cp * 55, 220 + cp * 135, 0);
+    }
+  }
+  // ==================== D05d (120.65 - 138.49) ====================
+  else if (t < 138.485) {
+    setScene("sc-d05d");
+    const lt = t - 120.653;
+    const sp = document.getElementById("d05d-split");
+    const er = document.getElementById("d05d-err");
+    if (lt < 9.95) {
+      sp.style.opacity = "1"; er.style.opacity = "0";
+      // Smooth continuous pan from Left Desktop ZIP 404 -> Right Live Skills Directory!
+      const p5d = easeInOut(lt / 9.6);
+      const s5d = 1.04 - 0.02 * Math.sin(p5d * Math.PI);
+      const tx5d = 24 - 48 * p5d;
+      const ty5d = 12 - 24 * p5d;
+      sp.style.transform = `scale(${s5d.toFixed(3)}) translate(${tx5d.toFixed(1)}px, ${ty5d.toFixed(1)}px)`;
+      const bp = easeInOut((lt - 2.6) / 6.2);
+      document.getElementById("d05d-bar").style.width = `${Math.round(bp * 100)}%`;
+      document.getElementById("d05d-skillfile").style.opacity = bp > 0.45 ? "1" : "0.25";
+    } else {
+      const et = lt - 9.95;
+      const mix = easeInOut(et / 0.45);
+      sp.style.opacity = (1 - mix).toFixed(3);
+      er.style.opacity = mix.toFixed(3);
+      // Continuous vertical tilt from red error block -> Ctrl+V -> emerald Success banner!
+      const pe = clamp(et / 7.8);
+      er.style.transform = `scale(${(1.03 - 0.02 * pe).toFixed(3)}) translateY(${(18 - 36 * easeInOut(pe)).toFixed(1)}px)`;
+      const selOn = et > 1.6;
+      document.getElementById("d05d-err-lines").style.background = selOn ? "rgba(37,99,235,0.45)" : "transparent";
+      document.getElementById("d05d-sel-badge").style.opacity = selOn ? "1" : "0";
+      const snd = document.getElementById("d05d-send");
+      snd.style.opacity = clamp((et - 2.5) / 0.35);
+      snd.style.transform = `translateY(${(1 - springOut((et - 2.5) / 0.5)) * 22}px)`;
+      const fix = document.getElementById("d05d-fix");
+      fix.style.opacity = clamp((et - 4.0) / 0.4);
+      fix.style.transform = `translateY(${(1 - springOut((et - 4.0) / 0.5)) * 24}px)`;
+      const led = document.getElementById("d05d-err-led");
+      if (et > 4.3) { led.textContent = "● FIXED & READY ✓"; led.style.color = "#4ADE80"; }
+      else          { led.textContent = "● ERR DETECTED";    led.style.color = "#EF4444"; }
+      setCursor(true, 140 + easeInOut(et / 5.0) * 540, 260 + easeInOut(et / 5.0) * 280, et > 2.3 ? clamp((et - 2.3) / 0.5) : 0);
+    }
+  }
+  // ==================== D06a (138.49 - 147.25) ====================
+  else if (t < 147.250) {
+    setScene("sc-d06a");
+    const lt = t - 138.485;
+    // Continuous interactive sweep + subtle zoom showcase (never goes dead-static!)
+    const sweep = lt < 0.7
+      ? 14
+      : lt < 5.6
+        ? 14 + 78 * easeInOut((lt - 0.7) / 4.9)
+        : 92 - 14 * Math.sin((lt - 5.6) * 1.15);
+    document.getElementById("d06a-after").style.clipPath = `inset(0 ${(100 - sweep).toFixed(2)}% 0 0)`;
+    document.getElementById("d06a-bar").style.left = `${sweep.toFixed(2)}%`;
+    const p6a = clamp(lt / 8.7);
+    document.getElementById("sc-d06a").style.transform = `scale(${(0.99 + 0.045 * easeInOut(p6a)).toFixed(3)}) translateY(${(12 - 24 * p6a).toFixed(1)}px)`;
+  }
+  // ==================== D06b (147.25 - 157.75) ====================
+  else if (t < 157.752) {
+    setScene("sc-d06b");
+    const lt = t - 147.250;
+    const p6b = clamp(lt / 10.4);
+    document.getElementById("sc-d06b").style.transform = `scale(${(1.00 + 0.04 * easeInOut(p6b)).toFixed(3)}) translateY(${(22 - 44 * easeInOut(p6b)).toFixed(1)}px)`;
+    [1.8, 3.3, 4.8, 6.4, 8.0].forEach((dt, i) => {
+      const row = document.getElementById(`d06b-row-${i}`);
+      const chk = document.getElementById(`d06b-chk-${i}`);
+      const on = lt > dt;
+      const p = springOut((lt - dt) / 0.45);
+      row.style.borderColor = on ? "#2EE59D" : "#334155";
+      row.style.background = on ? "#0F293A" : "#1E293B";
+      row.style.transform = on ? `translateX(${(1 - p) * -14}px) scale(${0.98 + 0.025 * p})` : "none";
+      chk.textContent = on ? "✓" : "☐";
+      chk.style.background = on ? "#16A34A" : "#0F172A";
+      chk.style.borderColor = on ? "#4ADE80" : "#475569";
+      chk.style.color = on ? "#FFFFFF" : "#475569";
+    });
+  }
+  // ==================== D06c (157.75 - 169.40) ====================
+  else {
+    setScene("sc-d06c");
+    const lt = t - 157.752;
+    const p = springOut((lt - 0.8) / 0.65);
+    const w = document.getElementById("d06c-win");
+    w.style.opacity = clamp((lt - 0.6) / 0.35);
+    w.style.transform = `translateY(${(1 - p) * -45 + Math.sin(lt * 2.2) * 3}px)`;
+  }
+};
+</script>
+</body>
+</html>

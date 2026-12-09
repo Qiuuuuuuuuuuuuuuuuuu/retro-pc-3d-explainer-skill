@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+external/
+project/
+_ui_chunks/
+_ui_keyframes/
+*.mov
+*.mp4
+*.wav
+*.blend1

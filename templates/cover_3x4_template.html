@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1440px; overflow: hidden;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #5C53CC;
+  }
+  .wrap { position: relative; width: 1080px; height: 1440px; overflow: hidden; }
+  .bg-3d {
+    position: absolute; inset: 0; width: 1080px; height: 1440px; object-fit: cover;
+    transform: scale(1.06) translateY(50px);
+  }
+  .grad-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 680px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.82) 0%, rgba(30,27,75,0.48) 55%, transparent 100%);
+  }
+  .grad-bot {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 340px;
+    background: linear-gradient(0deg, rgba(15,23,42,0.88) 0%, transparent 100%);
+  }
+  .badge {
+    position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+    padding: 12px 30px; border-radius: 999px;
+    background: linear-gradient(135deg, #FDE047, #F59E0B);
+    color: #0F172A; font-size: 32px; font-weight: 900; letter-spacing: 1px;
+    box-shadow: 0 12px 32px rgba(245,158,11,0.45);
+    white-space: nowrap;
+  }
+  .title {
+    position: absolute; top: 158px; left: 40px; right: 40px; text-align: center;
+    font-size: 98px; font-weight: 900; line-height: 1.12; color: #FFFFFF;
+    text-shadow: 0 8px 0 #1E1B4B, 0 18px 40px rgba(0,0,0,0.65);
+  }
+  .title .hl { color: #FDE047; }
+  .sub-pills {
+    position: absolute; top: 416px; left: 0; right: 0;
+    display: flex; justify-content: center; gap: 18px;
+  }
+  .sp {
+    padding: 12px 26px; border-radius: 16px;
+    background: rgba(15,23,42,0.82); border: 2.5px solid rgba(165,180,252,0.7);
+    color: #FFFFFF; font-size: 28px; font-weight: 900;
+  }
+  .bot-bar {
+    position: absolute; bottom: 68px; left: 56px; right: 56px;
+    padding: 20px 30px; border-radius: 22px;
+    background: rgba(15,23,42,0.86); border: 2.5px solid rgba(253,224,71,0.7);
+    display: flex; align-items: center; justify-content: space-between;
+    color: #FFFFFF; font-size: 32px; font-weight: 900;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="bg-3d" src="../03_视觉设计/blender/previews_mc/mc_01_point_one.png" />
+  <div class="grad-top"></div>
+  <div class="grad-bot"></div>
+  <div class="badge">零基础保姆级 · 3 分钟上手</div>
+  <div class="title">GitHub 开源<br/><span class="hl">AI Skill</span> 怎么装？</div>
+  <div class="sub-pills">
+    <div class="sp">About + README</div>
+    <div class="sp" style="border-color:#F87171; color:#FCA5A5;">✕ 别瞎下 ZIP</div>
+    <div class="sp" style="border-color:#34D399; color:#6EE7B7;">AI 自动帮你装</div>
+  </div>
+  <div class="bot-bar">
+    <span>看懂开源协议 · 避坑五步心法</span>
+    <span style="color:#FDE047;">建议收藏 ★</span>
+  </div>
+</div>
+</body>
+</html>
